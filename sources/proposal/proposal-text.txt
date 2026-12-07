@@ -1,0 +1,134 @@
+PROPOSAL
+
+AI Office Assistant for Alta Property
+Prepared for Meaghan Egan and Emi Girardi · StepAhead · October 28, 2026
+
+An office that files, schedules and remembers for you, built on the Google Drive you
+already use.
+
+What you asked for
+•
+•
+•
+•
+
+Drawings and attachments filed to the right project, without anyone remembering to do it.
+A complete calendar that catches conflicts, like a lunch in the city booked during meetings in the Hamptons.
+One place to ask about any past job: which tile, which flooring, how high the outlets.
+Project photos you can find without scrolling through your phone.
+
+What we will build
+Organized Drive
+
+Every project in your eight-folder layout. Drawings split into current and superseded.
+One master directory with each job's address, client, architect, designer and the
+architect's job number. Adding a new project takes one row.
+
+Automatic filing
+
+Drawings and documents from both inboxes saved to the right project with Alta's
+naming, and each email labeled by project in Gmail. Duplicates skipped, every action
+logged.
+
+Calendar and daily
+summary
+
+Site visits, client and subcontractor meetings, inspections, deliveries and travel dates
+added from email to the shared calendar. Each morning, a summary of the day with
+conflicts and replies due.
+
+Photo library
+
+Photos sent from your phone are sorted, renamed and described, so a search like
+“walnut stair” finds them.
+
+Project records
+
+One page per project with selections and key specs from your worksheets and
+drawings, including outlet heights. Reviewed by Emi before going live.
+
+Ask anything
+
+ChatGPT connected to your Gmail, Calendar, Drive and project records. Ask “What
+flooring did we use at 25 CPW?” from your desk or the job site and get the answer with
+a link to the source.
+
+Built around Alta
+• Your rules. It knows your projects, your file naming and your architects' job numbers (your 10 S Harbor Dr
+drawings arrive labeled “2604”). Generic tools like Zapier follow generic templates.
+• Your knowledge, written down. Answers stop depending on anyone's memory.
+• Yours to keep. Everything runs in your own Google account, with no StepAhead software to keep paying for.
+
+StepAhead · Proposal for Alta Property
+
+1
+
+Guardrails
+•
+•
+•
+•
+•
+
+Organizes and never deletes.
+Drafts emails and never sends them.
+Logs every action, so you can see what was filed and when.
+Your data is not used to train AI: off by default on ChatGPT Business, switched off at setup on personal plans.
+We never hold your passwords, and you can remove our access at any time.
+
+Timeline
+Up and running within one week of the setup call, followed by three weeks of testing and tuning.
+WEEK 1
+
+WEEKS 2 TO 4
+
+AFTER THAT
+
+Up and running
+
+Testing and tuning
+
+Ongoing maintenance
+
+Setup call and accounts
+Drive organized
+Email filing live
+Calendar and morning summary
+Photo library live
+Records for active projects
+
+Every filing decision checked
+Rules adjusted where needed
+Records for completed projects
+
+Fixes and updates as your projects
+and team change
+
+What we need from you
+• A 30-minute setup call with Meaghan and Emi. You sign in; we walk you through it.
+• ChatGPT for both of you. We recommend one shared ChatGPT Business workspace to keep everything in one
+place, but your current Plus accounts also work. Your choice, billed by OpenAI.
+• StepAhead added to the shared drive as a Content manager, and Emi's approval of the connections as your
+Google admin.
+• Fifteen minutes a week for questions and to review project records.
+• Where your photos live today.
+
+Investment
+FIXED PROJECT FEE
+
+$1,500
+Everything above, including records for all active projects and up to [NUMBER] completed projects, plus
+three weeks of testing and tuning.
+50% to begin, 50% once the system is live. Ongoing maintenance after testing is available on request. ChatGPT
+subscriptions and small AI usage costs are billed directly to Alta.
+
+Next step
+Reply to approve, and we will book the setup call for the week of [START DATE].
+Jacob Rafiy and Filipe Botas, StepAhead
+jacob@yourstepahead.ai · filipe@yourstepahead.ai
+
+StepAhead · Proposal for Alta Property
+
+2
+
+

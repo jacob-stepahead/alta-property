@@ -1,0 +1,67 @@
+# Alta Property: AI Office Assistant
+
+StepAhead (Jacob Rafiy, Filipe Botas) is building an always-on office assistant for Alta Property.
+
+**The client.** Alta Property (altaproperty.com) is a small luxury residential general contractor that also does interior design, working in Manhattan and the Hamptons.
+
+- **Meaghan Egan** is the owner. She is not technical.
+- **Emi Girardi** is the project manager, their Google Workspace admin, and our day-to-day contact. She prefers ChatGPT.
+
+## Status as of December 7, 2026
+
+| Date | What happened |
+| --- | --- |
+| Oct 21 | Intro call with Meaghan |
+| Oct 22 to 26 | Emi answered our questions and sent Drive screenshots |
+| Oct 28 | Proposal sent: $1,500 fixed, live within one week, three weeks of testing, maintenance extra |
+| Nov 5 | Meaghan approved it: "This looks great." She was traveling, so the start moved to early December |
+| Dec 1, 12pm ET | Kickoff call with Meaghan |
+| Dec 1 | Emi emailed the login for an admin account (admin@altaproperty.com), which covers both Google Workspace and the new ChatGPT Business workspace. **The password is not stored in this repo.** It is in the "Next Steps" email thread |
+| Dec 2 | Jacob replied: "We will get to work" |
+
+**Deadline:** the proposal promises the system goes live within one week of the kickoff call, so around **December 8**.
+
+**Not recorded anywhere yet (Jacob, please fill in):**
+- What was decided on the Dec 1 call
+- Whether the 50% deposit was paid
+- How many completed projects get records (left blank in the proposal)
+- Where their photos live today
+- The architect's job number for each active project
+
+## Security first
+
+The admin password was sent by plain email, and it is shared by Workspace and ChatGPT.
+
+- **Never commit it** to this repo or paste it into code. API keys go in Apps Script's Script Properties, not in the code.
+- **Once setup is done, ask Emi to change the password and turn on 2-step verification.**
+- A cleaner option: Emi creates a dedicated `stepahead@altaproperty.com` admin user we can hand back when the job ends.
+- **The proposal says "We never hold your passwords."** Holding their admin password breaks that promise, so the dedicated account is the fix.
+
+**About the proposal copy here:** `sources/proposal/` is our working copy, and it still shows the [NUMBER] and [START DATE] placeholders. Check whether the version emailed on Oct 28 had them filled in.
+
+## Where to start
+
+1. Read [docs/01-context.md](docs/01-context.md): who they are, what they asked for, and every decision so far.
+2. Read [docs/02-system-design.md](docs/02-system-design.md): how each piece works and why we chose this setup.
+3. Work from [docs/03-build-plan.md](docs/03-build-plan.md): the week-one build, step by step.
+4. Check [docs/04-risks-and-open-questions.md](docs/04-risks-and-open-questions.md) before promising anything new.
+
+## What's in this repo
+
+| Path | Contents |
+| --- | --- |
+| `docs/01-context.md` | Client, needs in their own words, timeline of decisions |
+| `docs/02-system-design.md` | Architecture, the filer, calendar, photos, project records, the alternatives we rejected |
+| `docs/03-build-plan.md` | Week-one tasks in order, with what "done" means for each |
+| `docs/04-risks-and-open-questions.md` | Known risks and untested promises |
+| `docs/05-pricing.md` | Effort estimate and how the price got to $1,500 |
+| `sources/meeting-transcript.md` | Oct 21 intro call, cleaned up with speaker names |
+| `sources/meeting-transcript-raw.txt` | The same call, raw export |
+| `sources/email-thread.md` | Every email with Alta, Oct 22 to Dec 2 (password removed) |
+| `sources/drive-audit.md` | What their Google Drive looks like, file by file |
+| `sources/proposal/` | The proposal as a PDF and as text |
+| `sources/screenshots/` | Emi's eight Drive screenshots |
+
+The same material also lives in two Claude Docs. Jacob can share them with you:
+- [Engagement brief for review](https://claude.ai/artifact/Fm3GGsfKZYRZMHRLGxGpbS)
+- [Pre-meeting research](https://claude.ai/code/artifact/d59ffc00-9eb8-4105-8155-8d35b926b6f2). Written before the first call; it focused on contractor pain points that turned out to be the wrong ones.
