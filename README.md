@@ -7,7 +7,7 @@ StepAhead (Jacob Rafiy, Filipe Botas) is building an always-on office assistant 
 - **Meaghan Egan** is the owner. She is not technical.
 - **Emi Girardi** is the project manager, their Google Workspace admin, and our day-to-day contact. She prefers ChatGPT.
 
-## Status as of December 7, 2026
+## Status as of December 11, 2026
 
 | Date | What happened |
 | --- | --- |
@@ -18,8 +18,9 @@ StepAhead (Jacob Rafiy, Filipe Botas) is building an always-on office assistant 
 | Dec 1, 12pm ET | Kickoff call with Meaghan |
 | Dec 1 | Emi emailed the login for an admin account (admin@altaproperty.com), which covers both Google Workspace and the new ChatGPT Business workspace. **The password is not stored in this repo.** It is in the "Next Steps" email thread |
 | Dec 2 | Jacob replied: "We will get to work" |
+| Dec 2 to 11 | No further email with Alta. No deposit invoice sent. Nothing built yet |
 
-**Deadline:** the proposal promises the system goes live within one week of the kickoff call, so around **December 8**.
+**Deadline:** the proposal promised the system would go live within one week of the kickoff call, which was **December 8. We have missed it.** The new targets are: core live **Dec 17**, everything live **Dec 22**, testing through mid-January. **Start with [docs/06-action-plan.md](docs/06-action-plan.md).**
 
 **Not recorded anywhere yet (Jacob, please fill in):**
 - What was decided on the Dec 1 call
@@ -43,7 +44,7 @@ The admin password was sent by plain email, and it is shared by Workspace and Ch
 
 1. Read [docs/01-context.md](docs/01-context.md): who they are, what they asked for, and every decision so far.
 2. Read [docs/02-system-design.md](docs/02-system-design.md): how each piece works and why we chose this setup.
-3. Work from [docs/03-build-plan.md](docs/03-build-plan.md): the week-one build, step by step.
+3. Work from [docs/06-action-plan.md](docs/06-action-plan.md): what to do now, who does it, and how long it takes. [docs/03-build-plan.md](docs/03-build-plan.md) has the technical detail.
 4. Check [docs/04-risks-and-open-questions.md](docs/04-risks-and-open-questions.md) before promising anything new.
 
 ## What's in this repo
@@ -55,6 +56,7 @@ The admin password was sent by plain email, and it is shared by Workspace and Ch
 | `docs/03-build-plan.md` | Week-one tasks in order, with what "done" means for each |
 | `docs/04-risks-and-open-questions.md` | Known risks and untested promises |
 | `docs/05-pricing.md` | Effort estimate and how the price got to $1,500 |
+| `docs/06-action-plan.md` | Current plan: today's tasks, the step-by-step build with owners, time estimate, what Claude can do |
 | `sources/meeting-transcript.md` | Oct 21 intro call, cleaned up with speaker names |
 | `sources/meeting-transcript-raw.txt` | The same call, raw export |
 | `sources/email-thread.md` | Every email with Alta, Oct 22 to Dec 2 (password removed) |
