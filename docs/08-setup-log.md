@@ -1,0 +1,42 @@
+# Setup log
+
+Everything StepAhead has set up inside Alta's Google Workspace, in order, with how to undo it.
+**Rule for the build phase:** read-only, and nothing that Alta can see. No labels, moved files, calendar events or emails.
+
+## Who does what
+- **Claude** works in the Claude desktop app's browser pane, signed in as admin@altaproperty.com.
+- **Jacob** types passwords, accepts terms, and clicks Google's "Allow" screens. Claude never sees the password.
+- **Admin console:** the browser pane can't open admin.google.com (the site approval won't stick), so Jacob does Admin console steps in his own browser, in an incognito window.
+
+## Dec 13, 2026
+
+| # | What | Where | Who | Undo |
+|---|---|---|---|---|
+| 1 | Confirmed 5 users and 1 shared drive; admin@ is already a Manager of the "Alta Property" shared drive. No change made. | Admin console | Claude | n/a |
+| 2 | Created Apps Script project **"StepAhead - Alta build (private)"** in admin@'s own Drive | script.google.com | Claude | Delete the project |
+| 3 | Ran `inventory()`: read-only listing of the shared drive into **"StepAhead - Alta Drive inventory (private)"** in admin@'s My Drive (462 rows). Scopes allowed: Drive read, Sheets. | Apps Script | Claude ran it, Jacob clicked Allow | Delete the sheet |
+| 4 | Read key files (Chat GPT onboarding docs, Project Directory, Inspections, Digital File Structure SOP). Findings are in `07-drive-findings.md`. | Drive | Claude | n/a |
+| 5 | Created Google Cloud project **StepAhead Alta Build**: ID `stepahead-alta-build`, number `36475817494`, under the altaproperty.com organization | console.cloud.google.com | Claude | Shut down the project |
+| 6 | Enabled APIs: Gmail, Calendar, Drive, IAM, IAM Service Account Credentials | Cloud console | Claude | Disable the APIs |
+| 7 | Created service account **alta-reader@stepahead-alta-build.iam.gserviceaccount.com**, OAuth client ID `112114986933177816266`. **No key was created.** | Cloud console | Claude | Delete the service account |
+| 8 | Gave admin@altaproperty.com the role **Service Account Token Creator** on the project, so the script can sign requests as alta-reader without a key file | Cloud IAM | Claude | Remove the role |
+| 9 | Google Auth Platform (consent screen): app "StepAhead Alta Build", audience **Internal**, support email admin@, developer contact jacob@yourstepahead.ai | Cloud console | Claude filled it in, Jacob accepted the policy | n/a |
+| 10 | **Domain-wide delegation** for client ID `112114986933177816266`, with these scopes only: `gmail.readonly`, `calendar.readonly`, `drive.readonly` | Admin console → Security → API controls | Jacob (own browser) | **Delete this entry: it cuts off all access instantly** |
+| 11 | Linked the Apps Script project to Cloud project `36475817494`; set the script time zone to America/New_York; added the manifest scopes (see `apps-script/appsscript.json`) | Apps Script settings | Claude | Change the project back |
+| 12 | Added `Access.gs` (token helper plus `testAccess()` smoke test). Code mirrors `apps-script/` in this repo. | Apps Script | Claude | Delete the file |
+
+## How the access works (plain words)
+The script runs as admin@. When it needs to read, for example, Meaghan's inbox:
+1. It asks Google to sign a short note that says "alta-reader wants to read meaghan@'s mail."
+2. It trades that note for a one-hour pass.
+
+The Admin console entry (step 10) is what lets alta-reader act for Alta users, and it allows **read-only** scopes only. With those scopes it cannot send, delete, label, move, or create anything. No password or key file exists to leak.
+
+## Not done yet (go-live only)
+- Write scopes: `gmail.modify` for labels, `drive` for filing, `calendar.events` for events. Add them to the step-10 entry at go-live, after Alta has seen the dry-run results.
+- Claude API key in Script Properties (`ANTHROPIC_API_KEY`). Jacob pastes it himself.
+- Timers (triggers). None are installed.
+
+## Notes
+- The admin account shows an "Important account alert" badge (probably recovery info or 2-step verification). Not touched. Mention it to Emi at handoff.
+- The admin password was shared by Emi on Dec 1. Rotate it at handoff, and move StepAhead to its own admin user (see README, Security).
