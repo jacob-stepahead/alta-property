@@ -1,0 +1,236 @@
+// StepAhead: email-attachment filer, DRY RUN ONLY.
+// Reads email (read-only) and writes a review spreadsheet in admin@'s own Drive. Moves, renames and labels nothing.
+//
+// Step 1  collectAttachments()  -> fills sheet "Raw" (one row per attachment). Resumable: run again until log says DONE.
+// Step 2  analyze()             -> fills sheet "Results" (project, folder, proposed name, status). Re-run any time after tuning rules.
+// resetDryRun() clears progress so step 1 starts over.
+
+const DRY_DAYS = 90;
+const INVENTORY_SHEET_ID = '1yeywgcNuFKJTduOroFWqY6G4APpo9oMJqe6eUSRnGDM';
+const RAW_HEADER = ['Inbox', 'Message ID', 'Thread ID', 'Date', 'From', 'To', 'Subject', 'Body (first 1500 chars)', 'Attachment', 'Type', 'Size (KB)'];
+
+// ---------- Projects and the words that identify them ----------
+// Aliases are written in NORMALIZED form (see norm()): lower case, "east"->"e", "south"->"s",
+// "street"->"st", "avenue"->"ave", "drive"->"dr", "central park west"->"cpw", ordinals dropped (67th -> 67),
+// punctuation -> spaces.
+const PROJECTS = [
+  { name: '40 Payne Ave', short: '40 Payne Ave', status: 'Active', aliases: ['40 payne'], weak: ['payne ave', 'payne ln'] },
+  { name: '10 S Harbor Dr', short: '10 S Harbor Dr', status: 'Active', aliases: ['10 s harbor', 's harbor dr', '10 harbor dr'], weak: ['2604', 'harbor dr'] },
+  { name: '37 E 67th - Basement & 1A', short: '37 E 67th Basement & 1A', status: 'Active', aliases: ['37 e 67', 'p2025 128', 'm01281081'] },
+  { name: '37 E 67th St - 5AB/6AB', short: '37 E 67th 5AB/6AB', status: 'Completed', aliases: ['5ab', '6ab', '5ab 6ab'] },
+  { name: '333 CPW', short: '333 CPW', status: 'Completed', aliases: ['333 cpw'] },
+  { name: '25 CPW', short: '25 CPW', status: 'Completed', aliases: ['25 cpw', 'sc24 0200'] },
+  { name: '258 Riverside Drive', short: '258 Riverside', status: 'Completed', aliases: ['258 riverside'] },
+  { name: '515 Park Ave', short: '515 Park Ave', status: 'Completed', aliases: ['515 park'] },
+  { name: '180 E 75th St', short: '180 E 75th', status: 'Completed', aliases: ['180 e 75'] },
+  { name: '59 E 64th St', short: '59 E 64th', status: 'Completed', aliases: ['59 e 64'] },
+  { name: '48 1/2 East 7th St', short: '48.5 E 7th', status: 'Completed', aliases: ['48 1 2 e 7', '48 5 e 7', '48 e 7'] },
+  { name: '72 Georgica Close', short: '72 Georgica', status: 'Completed', aliases: ['72 georgica', 'georgica close'], weak: ['georgica'] },
+  { name: '80 Wyandanch Ln', short: '80 Wyandanch Ln', status: 'No Drive folder', aliases: ['80 wyandanch', 'wyandanch'] },
+];
+
+function norm(s) {
+  return (' ' + String(s || '').toLowerCase() + ' ')
+    .replace(/(\d+)\s*(st|nd|rd|th)\b/g, '$1')
+    .replace(/\bcentral park west\b/g, 'cpw')
+    .replace(/\beast\b/g, 'e').replace(/\bwest\b/g, 'w').replace(/\bsouth\b/g, 's').replace(/\bnorth\b/g, 'n')
+    .replace(/\bstreet\b/g, 'st').replace(/\bavenue\b/g, 'ave').replace(/\bdrive\b/g, 'dr').replace(/\blane\b/g, 'ln')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/\s+/g, ' ');
+}
+function has(normText, alias) { return normText.indexOf(' ' + alias + ' ') !== -1; }
+
+// ---------- Step 1: collect ----------
+function collectAttachments() {
+  const t0 = Date.now();
+  const props = PropertiesService.getScriptProperties();
+  const ss = dryRunSpreadsheet_();
+  let raw = ss.getSheetByName('Raw');
+  if (!raw) { raw = ss.insertSheet('Raw'); raw.appendRow(RAW_HEADER); raw.setFrozenRows(1); }
+  let state = JSON.parse(props.getProperty('DRY_STATE') || '{"u":0,"page":""}');
+  while (state.u < USERS.length) {
+    if (Date.now() - t0 > 4.5 * 60 * 1000) { props.setProperty('DRY_STATE', JSON.stringify(state)); Logger.log('Paused (time limit). Run collectAttachments again.'); return; }
+    const user = USERS[state.u];
+    const q = encodeURIComponent('newer_than:' + DRY_DAYS + 'd has:attachment -in:chats -in:spam -in:trash');
+    const list = apiGet(user, 'gmail', 'https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=100&q=' + q + (state.page ? '&pageToken=' + state.page : ''));
+    const ids = (list.messages || []).map(function (m) { return m.id; });
+    const rows = [];
+    const tok = tokenFor(user, SCOPES.gmail);
+    for (let i = 0; i < ids.length; i += 25) {
+      const reqs = ids.slice(i, i + 25).map(function (id) {
+        return { url: 'https://gmail.googleapis.com/gmail/v1/users/me/messages/' + id + '?format=full', headers: { Authorization: 'Bearer ' + tok }, muteHttpExceptions: true };
+      });
+      UrlFetchApp.fetchAll(reqs).forEach(function (res) {
+        if (res.getResponseCode() !== 200) return;
+        messageRows_(user, JSON.parse(res.getContentText())).forEach(function (r) { rows.push(r); });
+      });
+    }
+    if (rows.length) raw.getRange(raw.getLastRow() + 1, 1, rows.length, RAW_HEADER.length).setValues(rows);
+    Logger.log(user + ': +' + ids.length + ' emails, +' + rows.length + ' attachments');
+    if (list.nextPageToken) { state.page = list.nextPageToken; } else { state = { u: state.u + 1, page: '' }; }
+    props.setProperty('DRY_STATE', JSON.stringify(state));
+  }
+  Logger.log('DONE. Raw rows: ' + (raw.getLastRow() - 1) + '  Sheet: ' + ss.getUrl());
+}
+
+function messageRows_(user, m) {
+  const h = {}; (m.payload.headers || []).forEach(function (x) { h[x.name.toLowerCase()] = x.value; });
+  const atts = []; let body = '';
+  (function walk(p) {
+    if (p.filename) atts.push({ name: p.filename, type: p.mimeType, kb: Math.round((p.body && p.body.size || 0) / 1024) });
+    else if (p.mimeType === 'text/plain' && p.body && p.body.data && !body) {
+      try { body = Utilities.newBlob(Utilities.base64DecodeWebSafe(p.body.data)).getDataAsString(); } catch (e) {}
+    }
+    (p.parts || []).forEach(walk);
+  })(m.payload);
+  body = body.split(/\n(?:On .{0,200}wrote:|From: .*\nSent:|-----Original Message-----)/)[0].replace(/^>.*$/gm, '').replace(/\s+/g, ' ').slice(0, 1500);
+  const date = new Date(Number(m.internalDate));
+  return atts.map(function (a) {
+    return [user.split('@')[0], m.id, m.threadId, date, h.from || '', (h.to || '').slice(0, 300), h.subject || '', body, a.name, a.type, a.kb];
+  });
+}
+
+function resetDryRun() {
+  PropertiesService.getScriptProperties().deleteProperty('DRY_STATE');
+  const ss = dryRunSpreadsheet_(); const raw = ss.getSheetByName('Raw');
+  if (raw) raw.clear();
+  Logger.log('Reset. Next collectAttachments starts from scratch.');
+}
+
+function dryRunSpreadsheet_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('DRY_SHEET_ID');
+  if (id) return SpreadsheetApp.openById(id);
+  const ss = SpreadsheetApp.create('StepAhead - Filer dry run (private)');
+  props.setProperty('DRY_SHEET_ID', ss.getId());
+  return ss;
+}
+
+// ---------- Step 2: analyze ----------
+function analyze() {
+  const ss = dryRunSpreadsheet_();
+  const raw = ss.getSheetByName('Raw').getDataRange().getValues(); raw.shift();
+  const inv = SpreadsheetApp.openById(INVENTORY_SHEET_ID).getSheets()[0].getDataRange().getValues(); inv.shift();
+  const inDrive = {}; inv.forEach(function (r) { if (r[3] !== 'folder') inDrive[normFile_(r[2])] = r[1]; });
+  const folders = {}; inv.forEach(function (r) { if (r[3] === 'folder') folders[r[1] + ' / ' + r[2]] = true; });
+
+  // Pass 1: rules on each attachment
+  const items = raw.map(function (r) {
+    const it = { inbox: r[0], msg: r[1], thread: r[2], date: r[3], from: r[4], subject: r[6], body: r[7], att: r[8], type: r[9], kb: r[10] };
+    it.skip = skipReason_(it);
+    const m = matchProject_(it);
+    it.project = m.project; it.how = m.how; it.alts = m.alts;
+    return it;
+  });
+  // Pass 2: same email thread, then same sender (only when that sender points to ONE project)
+  const byThread = {}, bySender = {};
+  items.forEach(function (it) {
+    if (!it.project || it.skip) return;
+    (byThread[it.inbox + it.thread] = byThread[it.inbox + it.thread] || {})[it.project] = 1;
+    const s = senderOf_(it.from);
+    if (!/altaproperty\.com$/.test(s)) (bySender[s] = bySender[s] || {})[it.project] = 1;
+  });
+  items.forEach(function (it) {
+    if (it.project || it.skip) return;
+    const t = Object.keys(byThread[it.inbox + it.thread] || {});
+    if (t.length === 1) { it.project = t[0]; it.how = 'same email thread'; return; }
+    const s = Object.keys(bySender[senderOf_(it.from)] || {});
+    if (s.length === 1) { it.project = s[0]; it.how = 'sender history'; }
+  });
+  // Pass 3: folder, name, duplicates, already in Drive
+  const firstRow = {};
+  const out = items.map(function (it, i) {
+    const p = PROJECTS.filter(function (x) { return x.name === it.project; })[0];
+    const folder = it.skip ? '' : folderFor_(it);
+    const key = normFile_(it.att) + '|' + it.kb;
+    let status;
+    if (it.skip) status = 'Skip: ' + it.skip;
+    else if (inDrive[normFile_(it.att)]) status = 'Already in Drive';
+    else if (firstRow[key]) status = 'Duplicate of row ' + firstRow[key];
+    else if (!p) status = 'To review' + (it.alts ? ' (could be: ' + it.alts + ')' : '');
+    else status = 'Would file';
+    if (!it.skip && !firstRow[key]) firstRow[key] = i + 2;
+    const proposed = p && !it.skip ? Utilities.formatDate(new Date(it.date), 'America/New_York', 'MM-dd-yyyy') + ' - ' + describe_(it.att, p) + ' - ' + p.short : '';
+    const base = p ? (p.status === 'Completed' ? '02 - Completed Projects / ' : '01 - Active Projects / ') + p.name : '';
+    let folderPath = '';
+    if (p && folder) {
+      const real = folder.replace(/ \(.*\)$/, '');
+      folderPath = base + ' / ' + folder + (folders['Alta Property / ' + base + ' / ' + real] ? '' : ' [new folder]');
+    }
+    return [status, it.inbox, Utilities.formatDate(new Date(it.date), 'America/New_York', 'yyyy-MM-dd'), it.from, it.subject, it.att, it.kb,
+      it.project || '', it.how || '', folderPath, proposed, it.msg];
+  });
+  let sh = ss.getSheetByName('Results'); if (sh) sh.clear(); else sh = ss.insertSheet('Results', 0);
+  const header = ['Status', 'Inbox', 'Email date', 'From', 'Subject', 'Attachment', 'Size (KB)', 'Project', 'Matched by', 'Would go to folder', 'Proposed name', 'Message ID'];
+  sh.getRange(1, 1, 1, header.length).setValues([header]).setFontWeight('bold');
+  if (out.length) sh.getRange(2, 1, out.length, header.length).setValues(out);
+  sh.setFrozenRows(1);
+  summary_(ss, out);
+}
+
+function summary_(ss, out) {
+  const count = {}, how = {}, proj = {};
+  out.forEach(function (r) {
+    const s = r[0].replace(/ \(.*| of row \d+/, ''); count[s] = (count[s] || 0) + 1;
+    if (s === 'Would file') { how[r[8]] = (how[r[8]] || 0) + 1; proj[r[7]] = (proj[r[7]] || 0) + 1; }
+  });
+  let sh = ss.getSheetByName('Summary'); if (sh) sh.clear(); else sh = ss.insertSheet('Summary', 0);
+  const rows = [['Dry run: last ' + DRY_DAYS + ' days, both inboxes. Nothing was moved.', ''], ['', ''], ['Status', 'Attachments']];
+  Object.keys(count).sort().forEach(function (k) { rows.push([k, count[k]]); });
+  rows.push(['', ''], ['Matched by (Would file)', 'Attachments']);
+  Object.keys(how).sort().forEach(function (k) { rows.push([k, how[k]]); });
+  rows.push(['', ''], ['Project (Would file)', 'Attachments']);
+  Object.keys(proj).sort().forEach(function (k) { rows.push([k, proj[k]]); });
+  sh.getRange(1, 1, rows.length, 2).setValues(rows);
+  Logger.log(JSON.stringify({ status: count, how: how, projects: proj }));
+}
+
+function skipReason_(it) {
+  const n = String(it.att).toLowerCase(), t = String(it.type).toLowerCase();
+  if (/\.(ics|vcf|p7s|asc)$/.test(n) || /calendar|pgp|pkcs7|x-pkcs/.test(t) || n === 'winmail.dat') return 'invite or signature file';
+  if (/^image/.test(t) && it.kb < 40) return 'small image (logo/signature)';
+  if (/^(image|outlook|logo|signature|banner)[-_ ]?\d*\.(png|jpe?g|gif)$/.test(n) && it.kb < 150) return 'email image';
+  return '';
+}
+
+function matchProject_(it) {
+  const parts = [[norm(it.att), 3, 'file name'], [norm(it.subject), 2, 'subject'], [norm(it.body), 1, 'email text']];
+  const score = {}, why = {};
+  PROJECTS.forEach(function (p) {
+    parts.forEach(function (part) {
+      p.aliases.forEach(function (a) { if (has(part[0], a)) { score[p.name] = (score[p.name] || 0) + part[1] * 2; why[p.name] = why[p.name] || part[2]; } });
+      (p.weak || []).forEach(function (a) { if (has(part[0], a)) { score[p.name] = (score[p.name] || 0) + part[1]; why[p.name] = why[p.name] || part[2]; } });
+    });
+  });
+  // 37 E 67th: units 5AB/6AB mean the completed job; otherwise the active one
+  if (score['37 E 67th St - 5AB/6AB'] && !score['37 E 67th - Basement & 1A']) {
+    const all = parts.map(function (x) { return x[0]; }).join(' ');
+    if (!has(all, '67')) delete score['37 E 67th St - 5AB/6AB'];
+  }
+  if (score['37 E 67th St - 5AB/6AB'] && score['37 E 67th - Basement & 1A']) delete score['37 E 67th - Basement & 1A'];
+  const ranked = Object.keys(score).sort(function (a, b) { return score[b] - score[a]; });
+  if (!ranked.length) return {};
+  if (ranked.length > 1 && score[ranked[0]] === score[ranked[1]]) return { alts: ranked.join(', ') };
+  return { project: ranked[0], how: why[ranked[0]] };
+}
+
+function folderFor_(it) {
+  const n = norm(it.att) + ' ' + norm(it.subject), t = String(it.type).toLowerCase(), f = String(it.att).toLowerCase();
+  if (/rendering|render\b/.test(n)) return '06 - RENDERINGS';
+  if (/\b(contract|agreement|proposal|invoice|coi|insurance|w ?9|permit application|articles|llc|change order|estimate|quote)\b/.test(n)) return '08 - DOCUMENTS';
+  if (/\b(schedule|specification|selection|worksheet|appliance|spec|finish|hardware|plumbing fixture)\b/.test(n) || /sheet|excel/.test(t)) return '02 - SCHEDULES';
+  if (/^image|heic|heif/.test(t) || /\.(heic|jpe?g|png)$/.test(f)) return /^img[_ ]?\d+/.test(f) ? '03 - PROGRESS PHOTOS (check: could be inspo)' : '05 - INSPO PHOTOS (check)';
+  if (/\b(plan|plans|elevation|elevations|section|sections|drawing|drawings|dwg|set|survey|rcp|layout|detail|details|a ?\d{3}|s ?\d{3}|m ?\d{3}|e ?\d{3}|sk ?\d+|permit|dob|paa|structural|mep|shop)\b/.test(n) || /pdf|dwg|cad/.test(t)) return '01 - DRAWINGS';
+  return '';
+}
+
+function describe_(att, p) {
+  let d = String(att).replace(/\.[a-z0-9]{2,5}$/i, '');
+  d = d.replace(/\b\d{4}[.\-_]\d{1,2}[.\-_]\d{1,2}\b|\b\d{1,2}[.\-_]\d{1,2}[.\-_]\d{2,4}\b/g, ' ');
+  d = d.replace(/[_]+/g, ' ');
+  p.aliases.concat(p.weak || []).forEach(function (a) { d = d.replace(new RegExp(a.replace(/ /g, '[\\s._-]*'), 'ig'), ' '); });
+  d = d.replace(/\b(east|e|south|s)\s+\d+(st|nd|rd|th)?\b/ig, ' ').replace(/\s*-\s*-\s*/g, ' - ').replace(/\s+/g, ' ').replace(/^[\s-]+|[\s-]+$/g, '');
+  return d || 'Attachment';
+}
+function normFile_(s) { return String(s || '').toLowerCase().replace(/\.[a-z0-9]{2,5}$/, '').replace(/[^a-z0-9]+/g, ''); }
+function senderOf_(from) { const m = String(from).match(/<([^>]+)>/); return (m ? m[1] : String(from)).toLowerCase().trim(); }
