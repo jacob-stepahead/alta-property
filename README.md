@@ -20,7 +20,7 @@ StepAhead (Jacob Rafiy, Filipe Botas) is building an always-on office assistant 
 | Dec 2 | Jacob replied: "We will get to work" |
 | Dec 2 to 11 | No further email with Alta. No deposit invoice sent. Nothing built yet |
 
-**Deadline:** the proposal promised the system would go live within one week of the kickoff call, which was **December 8. We have missed it.** The new targets are: core live **Dec 17**, everything live **Dec 22**, testing through mid-January. **Start with [docs/06-action-plan.md](docs/06-action-plan.md).**
+**Deadline:** the proposal promised the system would go live within one week of the kickoff call, which was **December 8. We have missed it.** The new targets are: core live **Dec 17**, everything live **Dec 22**, testing through mid-January. **Start with [docs/06-action-plan.md](docs/06-action-plan.md).** Dec 13: admin access confirmed and Drive inventoried, see [docs/07-drive-findings.md](docs/07-drive-findings.md).
 
 **Not recorded anywhere yet (Jacob, please fill in):**
 - What was decided on the Dec 1 call
@@ -57,6 +57,7 @@ The admin password was sent by plain email, and it is shared by Workspace and Ch
 | `docs/04-risks-and-open-questions.md` | Known risks and untested promises |
 | `docs/05-pricing.md` | Effort estimate and how the price got to $1,500 |
 | `docs/06-action-plan.md` | Current plan: today's tasks, the step-by-step build with owners, time estimate, what Claude can do |
+| `docs/07-drive-findings.md` | Dec 13 read-only audit from the admin account: real Drive layout, duplicates, existing directory, and Alta's own ChatGPT setup (Dec 7) |
 | `sources/meeting-transcript.md` | Oct 21 intro call, cleaned up with speaker names |
 | `sources/meeting-transcript-raw.txt` | The same call, raw export |
 | `sources/email-thread.md` | Every email with Alta, Oct 22 to Dec 2 (password removed) |
