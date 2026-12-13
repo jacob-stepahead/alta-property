@@ -25,6 +25,10 @@ Everything StepAhead has set up inside Alta's Google Workspace, in order, with h
 | 11 | Linked the Apps Script project to Cloud project `36475817494`; set the script time zone to America/New_York; added the manifest scopes (see `apps-script/appsscript.json`) | Apps Script settings | Claude | Change the project back |
 | 12 | Added `Access.gs` (token helper plus `testAccess()` smoke test). Code mirrors `apps-script/` in this repo. | Apps Script | Claude | Delete the file |
 
+| 13 | Ran `testAccess()`. **Read access works for both users.** meaghan@: 196,594 messages; 500+ with attachments in the last 90 days; 3 events in the next 7 days. emi@: 12,576 messages; 500+ with attachments in the last 90 days; 3 events in the next 7 days. The script's permissions were approved by Jacob in his own browser, because the pane's consent pop-up didn't work. | Apps Script | Claude ran it, Jacob approved | n/a |
+
+**Note on volume:** Meaghan's mailbox is large (about 197k messages), so the dry run should start with the last 60 to 90 days and attachments only.
+
 ## How the access works (plain words)
 The script runs as admin@. When it needs to read, for example, Meaghan's inbox:
 1. It asks Google to sign a short note that says "alta-reader wants to read meaghan@'s mail."

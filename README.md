@@ -20,7 +20,7 @@ StepAhead (Jacob Rafiy, Filipe Botas) is building an always-on office assistant 
 | Dec 2 | Jacob replied: "We will get to work" |
 | Dec 2 to 11 | No further email with Alta. No deposit invoice sent. Nothing built yet |
 
-**Deadline:** the proposal promised the system would go live within one week of the kickoff call, which was **December 8. We have missed it.** The new targets are: core live **Dec 17**, everything live **Dec 22**, testing through mid-January. **Start with [docs/06-action-plan.md](docs/06-action-plan.md).** Dec 13: admin access confirmed and Drive inventoried, see [docs/07-drive-findings.md](docs/07-drive-findings.md).
+**Deadline:** the proposal promised the system would go live within one week of the kickoff call, which was **December 8. We have missed it.** The new targets are: core live **Dec 17**, everything live **Dec 22**, testing through mid-January. **Start with [docs/06-action-plan.md](docs/06-action-plan.md).** Dec 13: admin access confirmed, Drive inventoried, and **read-only access to Meaghan's and Emi's mail and calendars is working** (see [docs/08-setup-log.md](docs/08-setup-log.md)), see [docs/07-drive-findings.md](docs/07-drive-findings.md).
 
 **Not recorded anywhere yet (Jacob, please fill in):**
 - What was decided on the Dec 1 call
