@@ -14,24 +14,31 @@ const RAW_HEADER = ['Inbox', 'Message ID', 'Thread ID', 'Date', 'From', 'To', 'S
 // "street"->"st", "avenue"->"ave", "drive"->"dr", "central park west"->"cpw", ordinals dropped (67th -> 67),
 // punctuation -> spaces.
 const PROJECTS = [
-  { name: '40 Payne Ave', short: '40 Payne Ave', status: 'Active', aliases: ['40 payne'], weak: ['payne ave', 'payne ln'] },
-  { name: '10 S Harbor Dr', short: '10 S Harbor Dr', status: 'Active', aliases: ['10 s harbor', 's harbor dr', '10 harbor dr'], weak: ['2604', 'harbor dr'] },
-  { name: '37 E 67th - Basement & 1A', short: '37 E 67th Basement & 1A', status: 'Active', aliases: ['37 e 67', 'p2025 128', 'm01281081'] },
-  { name: '37 E 67th St - 5AB/6AB', short: '37 E 67th 5AB/6AB', status: 'Completed', aliases: ['5ab', '6ab', '5ab 6ab'] },
-  { name: '333 CPW', short: '333 CPW', status: 'Completed', aliases: ['333 cpw'] },
-  { name: '25 CPW', short: '25 CPW', status: 'Completed', aliases: ['25 cpw', 'sc24 0200'] },
-  { name: '258 Riverside Drive', short: '258 Riverside', status: 'Completed', aliases: ['258 riverside'] },
-  { name: '515 Park Ave', short: '515 Park Ave', status: 'Completed', aliases: ['515 park'] },
-  { name: '180 E 75th St', short: '180 E 75th', status: 'Completed', aliases: ['180 e 75'] },
-  { name: '59 E 64th St', short: '59 E 64th', status: 'Completed', aliases: ['59 e 64'] },
-  { name: '48 1/2 East 7th St', short: '48.5 E 7th', status: 'Completed', aliases: ['48 1 2 e 7', '48 5 e 7', '48 e 7'] },
-  { name: '72 Georgica Close', short: '72 Georgica', status: 'Completed', aliases: ['72 georgica', 'georgica close'], weak: ['georgica'] },
-  { name: '80 Wyandanch Ln', short: '80 Wyandanch Ln', status: 'No Drive folder', aliases: ['80 wyandanch', 'wyandanch'] },
+  { name: '40 Payne Ave', short: '40 Payne Ave', status: 'Active', aliases: ['40 payne'], weak: ['payne ave', 'payne ln'], strip: '40\\s*payne\\s*(avenue|ave|lane|ln)?' },
+  { name: '10 S Harbor Dr', short: '10 S Harbor Dr', status: 'Active', aliases: ['10 s harbor', 's harbor dr', '10 harbor dr'], weak: ['2604', 'harbor dr'], strip: '(10\\s*)?(s\\.?|south)\\s*harbou?r(\\s*(drive|dr\\.?))?' },
+  { name: '37 E 67th - Basement & 1A', short: '37 E 67th Basement & 1A', status: 'Active', aliases: ['37 e 67', 'p2025 128', 'm01281081'], weak: ['35 e 67'], strip: '3[57]\\s*(e\\.?|east)?\\s*67(th)?(\\s*(street|st\\.?))?' },
+  { name: '37 E 67th St - 5AB/6AB', short: '37 E 67th 5AB/6AB', status: 'Completed', aliases: ['5ab', '6ab', '5ab 6ab'], strip: '37\\s*(e\\.?|east)?\\s*67(th)?(\\s*(street|st\\.?))?' },
+  { name: '333 CPW', short: '333 CPW', status: 'Completed', aliases: ['333 cpw'], strip: '333\\s*(cpw|central park west)' },
+  { name: '25 CPW', short: '25 CPW', status: 'Completed', aliases: ['25 cpw', 'sc24 0200'], strip: '25\\s*(cpw|central park west)' },
+  { name: '258 Riverside Drive', short: '258 Riverside', status: 'Completed', aliases: ['258 riverside'], strip: '258\\s*riverside(\\s*(drive|dr\\.?))?' },
+  { name: '515 Park Ave', short: '515 Park Ave', status: 'Completed', aliases: ['515 park'], strip: '515\\s*park(\\s*(avenue|ave\\.?))?' },
+  { name: '180 E 75th St', short: '180 E 75th', status: 'Completed', aliases: ['180 e 75'], strip: '180\\s*(e\\.?|east)?\\s*75(th)?(\\s*(street|st\\.?))?' },
+  { name: '59 E 64th St', short: '59 E 64th', status: 'Completed', aliases: ['59 e 64'], strip: '59\\s*(e\\.?|east)?\\s*64(th)?(\\s*(street|st\\.?))?' },
+  { name: '48 1/2 East 7th St', short: '48.5 E 7th', status: 'Completed', aliases: ['48 1 2 e 7', '48 5 e 7', '48 e 7'], strip: '48(\\.5|\\s*1/2)?\\s*(e\\.?|east)?\\s*7(th)?(\\s*(street|st\\.?))?' },
+  { name: '72 Georgica Close', short: '72 Georgica', status: 'Completed', aliases: ['72 georgica', 'georgica close'], weak: ['georgica'], strip: '(72\\s*)?georgica(\\s*(close|road|rd))?' },
+  { name: '80 Wyandanch Ln', short: '80 Wyandanch Ln', status: 'No Drive folder', aliases: ['80 wyandanch', 'wyandanch'], strip: '(80\\s*)?wyandanch(\\s*(lane|ln))?' },
 ];
+
+// Company paperwork (insurance, licenses, COIs) goes to Resources, not a project, unless the FILE NAME names a project.
+const ADMIN_RE = /\b(coi|cois|certificate of insurance|insurance|policy|binder|liability|workers comp|wc|nysif|disability|dbl|pfl|db120|licensing|w ?9|broker|cg ?20\d\d|endorsement|hold harmless|bor)\b/;
+const ADMIN_FOLDER = '03 - Alta Property Resources / Licensing & Compliance';
+const BILLING_RE = /\b(invoice|inv\d*|statement|statements|receipt|payment|proforma|order ?ack|ordack|acknowledgement|wire|bill|balance)\b/;
+const AUTOMATED_SENDER_RE = /(noreply|no-reply|donotreply|do-not-reply|notification|notifications|invoice\+statements|billing|payments|informeddelivery|reply@timetopet|docusign|quickbooks|stripe|intuit|order\.homedepot|fedex|ups\.com|usps)/;
 
 function norm(s) {
   return (' ' + String(s || '').toLowerCase() + ' ')
     .replace(/(\d+)\s*(st|nd|rd|th)\b/g, '$1')
+    .replace(/\b(\d+)(e|w|s|n)\b/g, '$1 $2')
     .replace(/\bcentral park west\b/g, 'cpw')
     .replace(/\beast\b/g, 'e').replace(/\bwest\b/g, 'w').replace(/\bsouth\b/g, 's').replace(/\bnorth\b/g, 'n')
     .replace(/\bstreet\b/g, 'st').replace(/\bavenue\b/g, 'ave').replace(/\bdrive\b/g, 'dr').replace(/\blane\b/g, 'ln')
@@ -120,42 +127,53 @@ function analyze() {
     it.skip = skipReason_(it);
     const m = matchProject_(it);
     it.project = m.project; it.how = m.how; it.alts = m.alts;
+    const fileText = norm(it.att) + ' ' + norm(it.subject);
+    // Company paperwork: unless the file name itself names the project, send it to Resources.
+    if (!it.skip && ADMIN_RE.test(fileText) && !/license agreement/.test(fileText) && it.how !== 'file name') { it.admin = true; it.project = ''; it.how = ''; }
+    // Billing with no project: not this tool's job.
+    if (!it.skip && !it.admin && !it.project && BILLING_RE.test(fileText)) it.skip = 'billing, no project';
+    it.newAddr = newAddress_(it.subject + ' ' + it.att);
     return it;
   });
-  // Pass 2: same email thread, then same sender (only when that sender points to ONE project)
+  // Pass 2: same email thread; then same sender, but only if that sender's emails point to ONE project at least twice
   const byThread = {}, bySender = {};
   items.forEach(function (it) {
-    if (!it.project || it.skip) return;
+    if (!it.project || it.skip || it.how === 'sender history') return;
     (byThread[it.inbox + it.thread] = byThread[it.inbox + it.thread] || {})[it.project] = 1;
     const s = senderOf_(it.from);
-    if (!/altaproperty\.com$/.test(s)) (bySender[s] = bySender[s] || {})[it.project] = 1;
+    if (/altaproperty\.com$/.test(s)) return;
+    const b = (bySender[s] = bySender[s] || {}); (b[it.project] = b[it.project] || {})[it.msg] = 1;
   });
   items.forEach(function (it) {
-    if (it.project || it.skip) return;
+    if (it.project || it.skip || it.admin) return;
     const t = Object.keys(byThread[it.inbox + it.thread] || {});
     if (t.length === 1) { it.project = t[0]; it.how = 'same email thread'; return; }
-    const s = Object.keys(bySender[senderOf_(it.from)] || {});
-    if (s.length === 1) { it.project = s[0]; it.how = 'sender history'; }
+    const b = bySender[senderOf_(it.from)] || {}; const ps = Object.keys(b);
+    if (ps.length === 1 && Object.keys(b[ps[0]]).length >= 2) { it.project = ps[0]; it.how = 'sender history'; }
   });
   // Pass 3: folder, name, duplicates, already in Drive
-  const firstRow = {};
+  const firstRow = {}, newAddrs = {};
   const out = items.map(function (it, i) {
     const p = PROJECTS.filter(function (x) { return x.name === it.project; })[0];
-    const folder = it.skip ? '' : folderFor_(it);
     const key = normFile_(it.att) + '|' + it.kb;
     let status;
     if (it.skip) status = 'Skip: ' + it.skip;
     else if (inDrive[normFile_(it.att)]) status = 'Already in Drive';
     else if (firstRow[key]) status = 'Duplicate of row ' + firstRow[key];
-    else if (!p) status = 'To review' + (it.alts ? ' (could be: ' + it.alts + ')' : '');
+    else if (it.admin) status = 'Company paperwork';
+    else if (!p) status = 'To review' + (it.newAddr ? ' (new address? ' + it.newAddr + ')' : it.alts ? ' (could be: ' + it.alts + ')' : '');
     else status = 'Would file';
     if (!it.skip && !firstRow[key]) firstRow[key] = i + 2;
-    const proposed = p && !it.skip ? Utilities.formatDate(new Date(it.date), 'America/New_York', 'MM-dd-yyyy') + ' - ' + describe_(it.att, p) + ' - ' + p.short : '';
-    const base = p ? (p.status === 'Completed' ? '02 - Completed Projects / ' : '01 - Active Projects / ') + p.name : '';
-    let folderPath = '';
-    if (p && folder) {
+    if (/^To review \(new address/.test(status)) newAddrs[it.newAddr] = (newAddrs[it.newAddr] || 0) + 1;
+    let folderPath = '', proposed = '';
+    const d = Utilities.formatDate(new Date(it.date), 'America/New_York', 'MM-dd-yyyy');
+    if (!it.skip && it.admin) { folderPath = ADMIN_FOLDER; proposed = d + ' - ' + describe_(it.att, null) + ' - Alta Property'; }
+    if (!it.skip && p) {
+      const folder = folderFor_(it);
+      const base = (p.status === 'Completed' ? '02 - Completed Projects / ' : '01 - Active Projects / ') + p.name;
       const real = folder.replace(/ \(.*\)$/, '');
-      folderPath = base + ' / ' + folder + (folders['Alta Property / ' + base + ' / ' + real] ? '' : ' [new folder]');
+      folderPath = folder ? base + ' / ' + folder + (folders['Alta Property / ' + base + ' / ' + real] ? '' : ' [new folder]') : base + ' (folder?)';
+      proposed = d + ' - ' + describe_(it.att, p) + ' - ' + p.short;
     }
     return [status, it.inbox, Utilities.formatDate(new Date(it.date), 'America/New_York', 'yyyy-MM-dd'), it.from, it.subject, it.att, it.kb,
       it.project || '', it.how || '', folderPath, proposed, it.msg];
@@ -165,10 +183,10 @@ function analyze() {
   sh.getRange(1, 1, 1, header.length).setValues([header]).setFontWeight('bold');
   if (out.length) sh.getRange(2, 1, out.length, header.length).setValues(out);
   sh.setFrozenRows(1);
-  summary_(ss, out);
+  summary_(ss, out, newAddrs);
 }
 
-function summary_(ss, out) {
+function summary_(ss, out, newAddrs) {
   const count = {}, how = {}, proj = {};
   out.forEach(function (r) {
     const s = r[0].replace(/ \(.*| of row \d+/, ''); count[s] = (count[s] || 0) + 1;
@@ -181,8 +199,10 @@ function summary_(ss, out) {
   Object.keys(how).sort().forEach(function (k) { rows.push([k, how[k]]); });
   rows.push(['', ''], ['Project (Would file)', 'Attachments']);
   Object.keys(proj).sort().forEach(function (k) { rows.push([k, proj[k]]); });
+  rows.push(['', ''], ['Addresses in emails that are not in the project list', 'Attachments']);
+  Object.keys(newAddrs || {}).sort(function (a, b) { return newAddrs[b] - newAddrs[a]; }).forEach(function (k) { rows.push([k, newAddrs[k]]); });
   sh.getRange(1, 1, rows.length, 2).setValues(rows);
-  Logger.log(JSON.stringify({ status: count, how: how, projects: proj }));
+  Logger.log(JSON.stringify({ status: count, how: how, projects: proj, newAddresses: newAddrs }));
 }
 
 function skipReason_(it) {
@@ -190,6 +210,7 @@ function skipReason_(it) {
   if (/\.(ics|vcf|p7s|asc)$/.test(n) || /calendar|pgp|pkcs7|x-pkcs/.test(t) || n === 'winmail.dat') return 'invite or signature file';
   if (/^image/.test(t) && it.kb < 40) return 'small image (logo/signature)';
   if (/^(image|outlook|logo|signature|banner)[-_ ]?\d*\.(png|jpe?g|gif)$/.test(n) && it.kb < 150) return 'email image';
+  if (AUTOMATED_SENDER_RE.test(senderOf_(it.from)) || /package has been delivered|your order|order confirmation|shipping confirmation/i.test(it.subject)) return 'automated email (receipts, deliveries)';
   return '';
 }
 
@@ -214,23 +235,49 @@ function matchProject_(it) {
   return { project: ranked[0], how: why[ranked[0]] };
 }
 
+// Folder: decide from the FILE NAME first; only if that says nothing, use the subject.
 function folderFor_(it) {
-  const n = norm(it.att) + ' ' + norm(it.subject), t = String(it.type).toLowerCase(), f = String(it.att).toLowerCase();
-  if (/rendering|render\b/.test(n)) return '06 - RENDERINGS';
-  if (/\b(contract|agreement|proposal|invoice|coi|insurance|w ?9|permit application|articles|llc|change order|estimate|quote)\b/.test(n)) return '08 - DOCUMENTS';
-  if (/\b(schedule|specification|selection|worksheet|appliance|spec|finish|hardware|plumbing fixture)\b/.test(n) || /sheet|excel/.test(t)) return '02 - SCHEDULES';
-  if (/^image|heic|heif/.test(t) || /\.(heic|jpe?g|png)$/.test(f)) return /^img[_ ]?\d+/.test(f) ? '03 - PROGRESS PHOTOS (check: could be inspo)' : '05 - INSPO PHOTOS (check)';
-  if (/\b(plan|plans|elevation|elevations|section|sections|drawing|drawings|dwg|set|survey|rcp|layout|detail|details|a ?\d{3}|s ?\d{3}|m ?\d{3}|e ?\d{3}|sk ?\d+|permit|dob|paa|structural|mep|shop)\b/.test(n) || /pdf|dwg|cad/.test(t)) return '01 - DRAWINGS';
+  const t = String(it.type).toLowerCase(), f = String(it.att).toLowerCase();
+  const byText = function (n) {
+    if (/\b(rendering|renderings|render)\b/.test(n)) return '06 - RENDERINGS';
+    if (/\b(contract|agreement|proposal|invoice|inv\d*|statement|coi|insurance|w ?9|permit application|articles|llc|change order|estimate|quote|aia|license agreement)\b/.test(n)) return '08 - DOCUMENTS';
+    if (/\b(schedule|specification|specifications|selection|worksheet|appliance|appliances|spec|specs|finish|finishes|hardware|load calculation)\b/.test(n)) return '02 - SCHEDULES';
+    if (/\b(plan|plans|elevation|elevations|section|sections|drawing|drawings|dwg|dwgs|set|survey|rcp|layout|detail|details|a ?\d{3}|s ?\d{3}|m ?\d{3}|e ?\d{3}|sk ?\d+|permit|dob|paa|structural|mep|shop|mark ?up|markup|stamped)\b/.test(n)) return '01 - DRAWINGS';
+    return '';
+  };
+  const fromName = byText(norm(it.att));
+  if (fromName) return fromName;
+  if (/^image|heic|heif/.test(t) || /\.(heic|heif|jpe?g|png)$/.test(f)) {
+    if (/^screenshot/.test(f)) return '05 - INSPO PHOTOS (check: screenshot)';
+    return /^(img|image|photo)[_ ]?\d+/.test(f) ? '03 - PROGRESS PHOTOS (check: could be inspo)' : '05 - INSPO PHOTOS (check)';
+  }
+  const fromSubject = byText(norm(it.subject));
+  if (fromSubject) return fromSubject;
+  if (/sheet|excel/.test(t)) return '02 - SCHEDULES';
+  if (/pdf|dwg|cad/.test(t)) return '01 - DRAWINGS (check)';
   return '';
 }
 
 function describe_(att, p) {
   let d = String(att).replace(/\.[a-z0-9]{2,5}$/i, '');
+  if (/^screenshot/i.test(d)) return 'Screenshot';
   d = d.replace(/\b\d{4}[.\-_]\d{1,2}[.\-_]\d{1,2}\b|\b\d{1,2}[.\-_]\d{1,2}[.\-_]\d{2,4}\b/g, ' ');
   d = d.replace(/[_]+/g, ' ');
-  p.aliases.concat(p.weak || []).forEach(function (a) { d = d.replace(new RegExp(a.replace(/ /g, '[\\s._-]*'), 'ig'), ' '); });
-  d = d.replace(/\b(east|e|south|s)\s+\d+(st|nd|rd|th)?\b/ig, ' ').replace(/\s*-\s*-\s*/g, ' - ').replace(/\s+/g, ' ').replace(/^[\s-]+|[\s-]+$/g, '');
+  if (p && p.strip) d = d.replace(new RegExp(p.strip, 'ig'), ' ');
+  d = d.replace(/\s*-\s*(-\s*)+/g, ' - ').replace(/\s+/g, ' ').replace(/^[\s\-.,]+|[\s\-.,]+$/g, '');
   return d || 'Attachment';
+}
+
+// Spots street addresses that are not one of our projects (e.g. "44 W12", "151 East 85th Street").
+function newAddress_(text) {
+  const t = ' ' + String(text) + ' ';
+  const m = t.match(/\b(\d{1,4})\s*(e|w|east|west)\.?\s*(\d{1,3})(st|nd|rd|th)?\b/i) ||
+            t.match(/\b(\d{1,5})\s+([A-Z][a-z]+)\s+(St|Street|Ave|Avenue|Dr|Drive|Rd|Road|Ln|Lane|Close|Pl|Place|Blvd)\b/);
+  if (!m) return '';
+  const a = norm(m[0]).trim();
+  const known = PROJECTS.some(function (p) { return p.aliases.concat(p.weak || []).some(function (x) { return (' ' + a + ' ').indexOf(' ' + x + ' ') !== -1 || (' ' + x + ' ').indexOf(' ' + a + ' ') !== -1; }); });
+  if (known || /^151 e 85/.test(a)) return '';   // 151 E 85th = Alta's office address
+  return m[0].trim();
 }
 function normFile_(s) { return String(s || '').toLowerCase().replace(/\.[a-z0-9]{2,5}$/, '').replace(/[^a-z0-9]+/g, ''); }
 function senderOf_(from) { const m = String(from).match(/<([^>]+)>/); return (m ? m[1] : String(from)).toLowerCase().trim(); }

@@ -27,6 +27,8 @@ Everything StepAhead has set up inside Alta's Google Workspace, in order, with h
 
 | 13 | Ran `testAccess()`. **Read access works for both users.** meaghan@: 196,594 messages; 500+ with attachments in the last 90 days; 3 events in the next 7 days. emi@: 12,576 messages; 500+ with attachments in the last 90 days; 3 events in the next 7 days. The script's permissions were approved by Jacob in his own browser, because the pane's consent pop-up didn't work. | Apps Script | Claude ran it, Jacob approved | n/a |
 
+| 14 | Added `Filer.gs` (dry run). Ran `collectAttachments` (6,261 attachments, 90 days, both inboxes) and `analyze`. Results sheet in admin@'s My Drive. Nothing moved. See `09-filer-dry-run.md`. | Apps Script | Claude | Delete the sheet |
+
 **Note on volume:** Meaghan's mailbox is large (about 197k messages), so the dry run should start with the last 60 to 90 days and attachments only.
 
 ## How the access works (plain words)
