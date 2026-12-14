@@ -122,6 +122,8 @@ function analyze() {
   const inv = SpreadsheetApp.openById(INVENTORY_SHEET_ID).getSheets()[0].getDataRange().getValues(); inv.shift();
   const inDrive = {}; inv.forEach(function (r) { if (r[3] !== 'folder') inDrive[normFile_(r[2])] = r[1]; });
   const folders = {}; inv.forEach(function (r) { if (r[3] === 'folder') folders[r[1] + ' / ' + r[2]] = true; });
+  const plChanges = applyProjectList_();          // Emi's confirmed project list (ProjectList.gs)
+  const L = loadLearned_(ss);                      // reviewer corrections (Learning.gs)
 
   // Pass 1: rules on each attachment
   const items = raw.map(function (r) {
@@ -135,6 +137,7 @@ function analyze() {
     // Billing with no project: not this tool's job.
     if (!it.skip && !it.admin && !it.project && BILLING_RE.test(fileText)) it.skip = 'billing, no project';
     it.newAddr = newAddress_(it.subject + ' ' + it.att);
+    applyExactCorrection_(it, L);                  // a reviewer's answer for this exact file always wins
     return it;
   });
   // Pass 2: same email thread; then same sender, but only if that sender's emails point to ONE project at least twice
@@ -149,6 +152,7 @@ function analyze() {
   const threadMap = loadThreadMap_(ss), contactMap = loadContactMap_(ss);
   items.forEach(function (it) {
     if (it.project || it.skip || it.admin) return;
+    if (applyLearned_(it, L)) return;              // learned from earlier corrections
     const t = Object.keys(byThread[it.inbox + it.thread] || {});
     if (t.length === 1) { it.project = t[0]; it.how = 'same email thread'; return; }
     // History-based guesses are unsafe for delivery notices and for emails that name an address we don't know.
@@ -181,7 +185,7 @@ function analyze() {
     const d = Utilities.formatDate(new Date(it.date), 'America/New_York', 'MM-dd-yyyy');
     if (!it.skip && it.admin) { folderPath = ADMIN_FOLDER; proposed = d + ' - ' + describe_(it.att, null) + ' - Alta Property'; }
     if (!it.skip && p) {
-      const folder = folderFor_(it);
+      const folder = it.folderOverride || folderFor_(it);
       const base = (p.status === 'Completed' ? '02 - Completed Projects / ' : '01 - Active Projects / ') + p.name;
       const real = folder.replace(/ \(.*\)$/, '');
       folderPath = folder ? base + ' / ' + folder + (folders['Alta Property / ' + base + ' / ' + real] ? '' : ' [new folder]') : base + ' (folder?)';
@@ -196,6 +200,8 @@ function analyze() {
   if (out.length) sh.getRange(2, 1, out.length, header.length).setValues(out);
   sh.setFrozenRows(1);
   summary_(ss, out, newAddrs);
+  setupCorrectionColumns();                       // yellow "Correct project" column for reviewers
+  Logger.log('Project list changes applied: ' + plChanges + '; corrections on file: ' + Object.keys(L.exact).length);
 }
 
 function summary_(ss, out, newAddrs) {
