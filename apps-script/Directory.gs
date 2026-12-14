@@ -10,7 +10,8 @@
 const DIR_DAYS = 365;
 const DIR_MAX_PER_SEARCH = 300;
 const PROJECT_SEARCH = {
-  '40 Payne Ave': '"40 Payne" OR "Payne Ave" OR "Payne Lane"',
+  // 40 Payne is also Meaghan's home address (it appears in personal email), so match the subject only.
+  '40 Payne Ave': 'subject:("40 Payne") OR subject:("Payne Ave") OR subject:("Payne Lane")',
   '10 S Harbor Dr': '"10 South Harbor" OR "10 S Harbor" OR "South Harbor Dr" OR "South Harbor Drive" OR 2604',
   '37 E 67th - Basement & 1A': '"37 East 67th" OR "37 E 67th" OR "37E67" OR "37 E 67" OR "35 E 67" OR "35 East 67th" OR P2025-128 OR M01281081',
   '37 E 67th St - 5AB/6AB': '5AB OR 6AB',
@@ -75,7 +76,7 @@ function resetDirectory() {
 // Turns raw hits into Threads (thread -> one project) and Contacts (address -> project counts).
 function summarizeDirectory_(ss) {
   const hits = ss.getSheetByName('DirHits').getDataRange().getValues(); hits.shift();
-  const thread = {}, contact = {}, nameOf = {};
+  const thread = {}, contact = {}, nameOf = {}, adminHits = {};
   hits.forEach(function (r) {
     const tkey = r[1] + '|' + r[3];
     (thread[tkey] = thread[tkey] || {})[r[0]] = 1;
@@ -83,6 +84,7 @@ function summarizeDirectory_(ss) {
       const email = senderOf_(part); if (!/@/.test(email) || /altaproperty\.com$/.test(email) || AUTOMATED_SENDER_RE.test(email)) return;
       const nm = String(part).replace(/<[^>]*>/, '').replace(/"/g, '').trim(); if (nm && !/@/.test(nm)) nameOf[email] = nm;
       const c = (contact[email] = contact[email] || {}); (c[r[0]] = c[r[0]] || {})[r[2]] = 1;
+      if (ADMIN_RE.test(norm(r[8]))) adminHits[email] = (adminHits[email] || 0) + 1;
     });
   });
   const tRows = [];
@@ -92,7 +94,8 @@ function summarizeDirectory_(ss) {
     const per = contact[email]; const ps = Object.keys(per).map(function (p) { return [p, Object.keys(per[p]).length]; }).sort(function (a, b) { return b[1] - a[1]; });
     const total = ps.reduce(function (s, x) { return s + x[1]; }, 0);
     const top = ps[0]; const share = top[1] / total;
-    const usable = top[1] >= 2 && share >= 0.8 ? 'yes' : 'no';
+    // Not usable if mostly insurance/licensing mail (e.g. the broker), or if spread across projects.
+    const usable = top[1] >= 2 && share >= 0.8 && (adminHits[email] || 0) / total < 0.3 ? 'yes' : 'no';
     cRows.push([email, nameOf[email] || '', top[0], top[1], total, Math.round(share * 100) + '%', usable, ps.map(function (x) { return x[0] + ' (' + x[1] + ')'; }).join('; ')]);
   });
   cRows.sort(function (a, b) { return a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : b[3] - a[3]; });

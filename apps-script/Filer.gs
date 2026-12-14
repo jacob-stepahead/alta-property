@@ -30,7 +30,9 @@ const PROJECTS = [
 ];
 
 // Company paperwork (insurance, licenses, COIs) goes to Resources, not a project, unless the FILE NAME names a project.
-const ADMIN_RE = /\b(coi|cois|certificate of insurance|insurance|policy|binder|liability|workers comp|wc|nysif|disability|dbl|pfl|db120|licensing|w ?9|broker|cg ?20\d\d|endorsement|hold harmless|bor)\b/;
+const ADMIN_RE = /\b(coi|cois|certificate of insurance|insurance|policy|binder|liability|workers comp|wc|nysif|disability|dbl|pfl|db120|licensing|w ?9|broker|cg ?20\d\d|endorsement|hold harmless|bor|cgl|umbrella|premium|underwriting|loss control|nyll|excess|carrier|premium audit)\b/;
+// Delivery/shipping notifications: Gmail threads these by subject across different jobs, so never trust thread or contact history for them.
+const DELIVERY_RE = /\b(delivery|delivered|out for delivery|shipment|shipping|tracking|order|orders|pickup)\b/i;
 const ADMIN_FOLDER = '03 - Alta Property Resources / Licensing & Compliance';
 const BILLING_RE = /\b(invoice|inv\d*|statement|statements|receipt|payment|proforma|order ?ack|ordack|acknowledgement|wire|bill|balance)\b/;
 const AUTOMATED_SENDER_RE = /(noreply|no-reply|donotreply|do-not-reply|notification|notifications|invoice\+statements|billing|payments|informeddelivery|reply@timetopet|docusign|quickbooks|stripe|intuit|order\.homedepot|fedex|ups\.com|usps)/;
@@ -149,6 +151,8 @@ function analyze() {
     if (it.project || it.skip || it.admin) return;
     const t = Object.keys(byThread[it.inbox + it.thread] || {});
     if (t.length === 1) { it.project = t[0]; it.how = 'same email thread'; return; }
+    // History-based guesses are unsafe for delivery notices and for emails that name an address we don't know.
+    if (DELIVERY_RE.test(it.subject) || it.newAddr) return;
     // Directory: an earlier email in this thread (up to 12 months back) named the project
     if (threadMap[it.inbox + '|' + it.thread]) { it.project = threadMap[it.inbox + '|' + it.thread]; it.how = 'thread history'; return; }
     // Directory: the sender (or, for emails Alta sent, a recipient) works on exactly one project
@@ -217,7 +221,7 @@ function skipReason_(it) {
   const n = String(it.att).toLowerCase(), t = String(it.type).toLowerCase();
   if (/\.(ics|vcf|p7s|asc)$/.test(n) || /calendar|pgp|pkcs7|x-pkcs/.test(t) || n === 'winmail.dat') return 'invite or signature file';
   if (/^image/.test(t) && it.kb < 40) return 'small image (logo/signature)';
-  if (/^(image|outlook|logo|signature|banner)[-_ ]?\d*\.(png|jpe?g|gif)$/.test(n) && it.kb < 150) return 'email image';
+  if (/^(image|outlook|logo|signature|banner)[-_ ]?\d*\.(png|jpe?g|gif)$/.test(n) && it.kb < 300) return 'email image';
   if (AUTOMATED_SENDER_RE.test(senderOf_(it.from)) || /package has been delivered|your order|order confirmation|shipping confirmation/i.test(it.subject)) return 'automated email (receipts, deliveries)';
   return '';
 }
