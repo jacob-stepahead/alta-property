@@ -34,6 +34,9 @@ function aiReview() {
     '- "company_paperwork": Alta company records not tied to one job (insurance, licenses, tax, HR, company contracts).\n' +
     '- "not_alta": personal or unrelated to Alta\'s business (family, school, pets, personal purchases, clubs, newsletters, marketing).\n' +
     '- "unsure": not enough information. Prefer "unsure" over guessing.\n' +
+    'Strict rules: choose "project" ONLY if this email itself names the project address, its client, or one of its keywords. ' +
+    'A vendor or architect that appears on a project is NOT enough (they work on many jobs). Delivery notices with no address are "unsure". ' +
+    'Insurance, COIs, loss runs, policies, licenses and entity records are always "company_paperwork".\n' +
     'Format: {"items":[{"file":"<exact file name>","category":"...","project":"...","folder":"...","reason":"<max 12 words>"}]}';
 
   const out = {};
