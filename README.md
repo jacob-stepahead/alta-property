@@ -59,6 +59,7 @@ The admin password was sent by plain email, and it is shared by Workspace and Ch
 | `docs/06-action-plan.md` | Current plan: today's tasks, the step-by-step build with owners, time estimate, what Claude can do |
 | `docs/08-setup-log.md` | Everything set up inside Alta's Google Workspace (Cloud project, reader account, read-only delegation), who did it, and how to undo each step |
 | `docs/09-filer-dry-run.md` | Filer test run: numbers, what went wrong, the fixes, and what's next |
+| `docs/10-learning-and-project-list.md` | How the filer learns from Emi's corrections, and the project list and questions for Emi to confirm |
 | `apps-script/` | Exact code installed in the admin account's Apps Script project |
 | `docs/07-drive-findings.md` | Dec 13 read-only audit from the admin account: real Drive layout, duplicates, existing directory, and Alta's own ChatGPT setup (Dec 7) |
 | `sources/meeting-transcript.md` | Oct 21 intro call, cleaned up with speaker names |

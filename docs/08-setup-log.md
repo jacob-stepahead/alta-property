@@ -37,6 +37,8 @@ Everything StepAhead has set up inside Alta's Google Workspace, in order, with h
 | 18 | Added `Directory.gs`; ran `buildDirectory` (read-only Gmail search, 12 months) and `buildProfiles` (Claude Haiku, 13 requests). New sheets DirHits, Threads, Contacts, Profiles in the dry-run spreadsheet. | Apps Script | Claude | Delete the sheets |
 | 19 | Fixed silent loss of rate-limited Gmail requests; re-collected attachments; rules v3 and a stricter AI prompt; re-ran `analyze` and `aiReview` (run 4). | Apps Script | Claude | n/a |
 
+| 20 | Added `Learning.gs` (named `LearningLearning.gs` in Apps Script) and `ProjectList.gs`. Ran `buildProjectChecklist()`, which created "Alta Property - Project list (please check)" in admin@'s My Drive (not shared). Ran `selfTestLearning()` twice (test corrections added, then removed). Re-ran `aiReview`. | Apps Script | Claude | Delete the sheet; delete the files |
+
 **Note on volume:** Meaghan's mailbox is large (about 197k messages), so the dry run should start with the last 60 to 90 days and attachments only.
 
 ## How the access works (plain words)

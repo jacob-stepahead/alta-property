@@ -68,8 +68,15 @@ function loadLearned_(ss) {
   const cor = ss.getSheetByName('Corrections');
   if (cor) cor.getDataRange().getValues().slice(1).forEach(function (r) { L.exact[r[2] + '|' + r[6]] = { project: r[8], folder: r[9] }; });
   const sh = ss.getSheetByName('Learned');
+  // People the directory has seen on several jobs (e.g. a lumber yard) never become a sender rule: one job's
+  // corrections would misfile the others. Their threads and exact files are still learned.
+  const multi = {}; const cs = ss.getSheetByName('Contacts');
+  if (cs) cs.getDataRange().getValues().slice(1).forEach(function (r) { if (String(r[7]).indexOf(';') !== -1) multi[r[0]] = true; });
   // Senders need 2+ agreeing corrections before they become a rule; threads need one.
-  if (sh) sh.getDataRange().getValues().slice(1).forEach(function (r) { if (r[2] && (r[0] === 'thread' || r[3] >= 2)) L[r[0]][r[1]] = r[2]; });
+  if (sh) sh.getDataRange().getValues().slice(1).forEach(function (r) {
+    if (!r[2]) return;
+    if (r[0] === 'thread' || (r[3] >= 2 && !multi[r[1]])) L[r[0]][r[1]] = r[2];
+  });
   return L;
 }
 
@@ -90,4 +97,35 @@ function applyAnswer_(it, v, how) {
   if (/^Skip/.test(v)) { it.skip = 'not worth keeping (' + how + ')'; it.project = ''; return true; }
   if (v === 'Company paperwork') { it.skip = ''; it.admin = true; it.project = ''; it.how = how; return true; }
   it.skip = ''; it.admin = false; it.project = v; it.how = how; return true;
+}
+
+// Self-test: corrects 2 files from the busiest unsure sender, checks the filer learns that sender, then removes the test.
+function selfTestLearning() {
+  const ss = dryRunSpreadsheet_(); const sh = ss.getSheetByName('Results'); const res = sh.getDataRange().getValues();
+  const by = {};
+  for (let i = 1; i < res.length; i++) {
+    if (!/^To review/.test(res[i][0])) continue;
+    const s = senderOf_(res[i][3]); if (/altaproperty\.com$/.test(s)) continue;
+    const b = (by[s] = by[s] || {}); if (!b[res[i][11]]) b[res[i][11]] = i;
+  }
+  // Test a sender the directory has NOT seen on several jobs (multi-job senders are blocked on purpose).
+  const multi = {}; const cs = ss.getSheetByName('Contacts');
+  if (cs) cs.getDataRange().getValues().slice(1).forEach(function (r) { if (String(r[7]).indexOf(';') !== -1) multi[r[0]] = true; });
+  const sender = Object.keys(by).filter(function (s) { return !multi[s] && Object.keys(by[s]).length >= 3; })
+    .sort(function (a, b) { return Object.keys(by[b]).length - Object.keys(by[a]).length; })[0];
+  const rows = Object.keys(by[sender]).slice(0, 2).map(function (m) { return by[sender][m]; });
+  const before = Object.keys(by[sender]).length;
+  rows.forEach(function (i) { sh.getRange(i + 1, 17).setValue('10 S Harbor Dr'); });
+  const cor = ss.getSheetByName('Corrections'); const startRow = cor ? cor.getLastRow() + 1 : 2;
+  learnFromResults();
+  analyze();
+  const after = ss.getSheetByName('Results').getDataRange().getValues();
+  const learned = after.filter(function (r) { return r[8] === 'learned (sender)' && senderOf_(r[3]) === sender; }).length;
+  const exact = after.filter(function (r) { return r[8] === 'reviewer'; }).length;
+  Logger.log('TEST sender ' + sender + ': emails unsure before ' + before + '; after 2 corrections -> exact files fixed: ' + exact + ', other files learned from sender: ' + learned);
+  // clean up the test
+  const c2 = ss.getSheetByName('Corrections'); c2.deleteRows(startRow, c2.getLastRow() - startRow + 1);
+  rebuildLearned_(ss);
+  analyze();
+  Logger.log('Test removed; Results restored.');
 }
