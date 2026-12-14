@@ -46,6 +46,15 @@ Corrections from a person always beat the automatic rules. Learned rules come be
   - Town names are never used.
   - Words shorter than 4 characters are never used.
 
+**Review pass (Dec 14, Claude):** cleaned the pre-filled guesses before Emi sees them:
+- Removed noise from "other names": room names, product names, invoice numbers, town names and Con Ed case numbers. Kept addresses and job numbers.
+- Removed a wrong client (an electrician listed as a client) and a cabinet maker listed as a client.
+- Removed Alta's own LLC and law or insurance firms listed as "suppliers".
+- Added architects from the old Project Directory and the drawing file names.
+- Marked uncertain guesses with "?". Left the 10 S Harbor client blank.
+
+This was done with a one-off script that was removed afterwards. No code change.
+
 **Not shared yet.** Per the no-contact rule, the list stays in the admin account until we email Emi. It's written to be sent as is.
 
 ## Note
