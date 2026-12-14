@@ -45,13 +45,13 @@ function buildDirectory() {
     } while (page && ids.length < DIR_MAX_PER_SEARCH);
     ids = ids.slice(0, DIR_MAX_PER_SEARCH);
     const tok = tokenFor(user, SCOPES.gmail), rows = [];
-    for (let i = 0; i < ids.length; i += 50) {
-      const reqs = ids.slice(i, i + 50).map(function (id) {
+    for (let i = 0; i < ids.length; i += 25) {
+      const reqs = ids.slice(i, i + 25).map(function (id) {
         return { url: 'https://gmail.googleapis.com/gmail/v1/users/me/messages/' + id +
           '?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Subject',
           headers: { Authorization: 'Bearer ' + tok }, muteHttpExceptions: true };
       });
-      UrlFetchApp.fetchAll(reqs).forEach(function (r) {
+      fetchAllRetry_(reqs).forEach(function (r) {
         if (r.getResponseCode() !== 200) return;
         const m = JSON.parse(r.getContentText()); const h = {};
         (m.payload.headers || []).forEach(function (x) { h[x.name.toLowerCase()] = x.value; });

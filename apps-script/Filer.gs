@@ -67,7 +67,7 @@ function collectAttachments() {
       const reqs = ids.slice(i, i + 25).map(function (id) {
         return { url: 'https://gmail.googleapis.com/gmail/v1/users/me/messages/' + id + '?format=full', headers: { Authorization: 'Bearer ' + tok }, muteHttpExceptions: true };
       });
-      UrlFetchApp.fetchAll(reqs).forEach(function (res) {
+      fetchAllRetry_(reqs).forEach(function (res) {
         if (res.getResponseCode() !== 200) return;
         messageRows_(user, JSON.parse(res.getContentText())).forEach(function (r) { rows.push(r); });
       });

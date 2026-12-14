@@ -58,3 +58,17 @@ function testAccess() {
       + (last90.resultSizeEstimate || 0) + ' | calendar events next 7 days: ' + (cal.items || []).length);
   });
 }
+
+/** UrlFetchApp.fetchAll with retries: Gmail rate-limits bursts (HTTP 429), so failed ones are retried with a pause. */
+function fetchAllRetry_(reqs) {
+  const out = new Array(reqs.length);
+  let todo = reqs.map(function (r, i) { return i; });
+  for (let attempt = 0; attempt < 4 && todo.length; attempt++) {
+    if (attempt) Utilities.sleep(1000 * attempt * attempt);
+    const res = UrlFetchApp.fetchAll(todo.map(function (i) { return reqs[i]; }));
+    const again = [];
+    res.forEach(function (r, k) { const c = r.getResponseCode(); if (c === 429 || c >= 500) again.push(todo[k]); else out[todo[k]] = r; });
+    todo = again;
+  }
+  return out.filter(function (r) { return r; });
+}
