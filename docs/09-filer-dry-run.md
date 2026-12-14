@@ -81,6 +81,43 @@ What the unsure ones are:
 
 **New-job candidates the AI found:** 44 W 12th St (8, plus 3 from the rules), 164 E 71st St (2), 167 E 65th St (1), 1 CPW (1). 3200 Harrison St, Evanston, IL is personal. Confirm the real ones with Emi.
 
+## Run 4 (Dec 14): project directory + accuracy fixes
+New `apps-script/Directory.gs`:
+- **Search.** Searches both inboxes (12 months) for each project's address variants: 4,700 emails.
+- **Threads and Contacts sheets.** Builds a **Threads** sheet (about 1,190 email threads tied to one project) and a **Contacts** sheet (about 320 people; about 200 tied mostly to one project, which are usable for filing).
+- **Profiles sheet.** Claude Haiku writes one row per project: client names, architect, key vendors, keywords and a one-line summary. This is the start of the knowledge base Meaghan asked for. *Client names stay in the sheet, not in this repo.*
+- **Two new matching rules in `analyze()`:**
+  - *thread history*: an earlier email in the same thread named the project.
+  - *known contact*: the sender, or the recipient when Alta sent it, works on only one project.
+- **The AI pass gets the profiles too.**
+
+**Bug fixed:** Gmail rate-limits bursts (HTTP 429), and the earlier runs silently lost about 45% of fetched emails. `fetchAllRetry_()` in `Access.gs` now retries them. Data was re-collected.
+
+**Accuracy check (spot review of samples), and what was fixed:**
+- **Delivery threads.** Gmail groups all "Prince Lumber Delivery" or "Out for Delivery" notices into one thread across different jobs, so *thread history* filed them all under one job. Fix: history-based rules are never used for delivery or order notices, or for emails that name an address we don't know (for example "44 West 12th").
+- **Insurance broker.** The broker's emails often mention 37 E 67th (COIs), so *known contact* sent all insurance mail there. Fix: contacts whose mail is mostly insurance or licensing are not used. More insurance words were added to the company-paperwork rule.
+- **40 Payne is Meaghan's own home** (her residence and cottage project), so its address appears in personal mail. Fix: 40 Payne matches on subject only.
+- **AI overconfidence.** With profiles, the AI guessed projects from vendors (for example, "Trade Supply Group delivery goes to 59 E 64th"). Fix: strict prompt. It picks a project only if the email names the address, the client or a job keyword. Vendors work on many jobs. Insurance is always company paperwork.
+
+**Result (840 real files):**
+
+| | Count |
+|---|---|
+| Rules: project folder | 428 |
+| Rules: company paperwork | 86 |
+| AI: project / paperwork / personal / new job | 7 / 47 / 80 / 20 |
+| **Automatic answer** | **668 (80%)** |
+| Unsure, goes to Emi's review list | 172 (20%) |
+
+Run 3 showed 73% and an intermediate run showed 90%, but both counted wrong matches. 80% is the honest number after the fixes. Rules of thumb now: the filer never guesses from a vendor alone, and anything uncertain goes to review.
+
+**Still to verify:** a human check of a random sample of "Would file" rows (target: at least 95% correct). Some Profile fields are wrong (e.g. an electrician listed as a client). Emi should review the Profiles sheet at handoff; it becomes the knowledge base.
+
+**What would push past 80%:**
+1. **Emi's answers.** Each time she files an unsure item, the sender or thread is learned. The biggest unsure group is supplier delivery notices, which name no job. Once Emi files a few per supplier, the PO or sales-order numbers can be matched.
+2. **Ask Alta for job numbers and POs.** If their supplier accounts use a job name or PO per project, the delivery notices become matchable.
+3. **The 44 W 12th question.** Once confirmed as a project, about 11 more files match.
+
 ## Status
 - Rules v2 and the AI pass are installed in Apps Script and match `apps-script/`.
-- **Next:** the master project directory (projects, clients, architects, vendors, job numbers, emails). Build it from the Results sheet, the old Project Directory and Drive, then feed it to both the rules and the AI prompt and re-run.
+- Directory, profiles, rules v3 and the strict AI prompt are installed. Next: the calendar reader (suggest mode) and the morning summary.
