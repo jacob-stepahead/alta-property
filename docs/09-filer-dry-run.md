@@ -55,7 +55,32 @@ By project: 37 E 67th Basement & 1A 275, 10 S Harbor Dr 105, 72 Georgica 22, 40 
 - 3200 Harrison St (4) is the personal Evanston, IL house, so ignore it.
 - "37E67" was a false flag. Fixed after the run (`37E67` now reads as 37 E 67).
 
+## Run 3 (Dec 14): AI pass on "To review"
+`aiReview()` (in `apps-script/AiReview.gs`) sent the 386 "To review" attachments, grouped into 197 emails, to Claude Haiku 5.5. It sends only the subject, sender, the first 1,500 characters of the email, and file names. Suggestions are written to columns M-P of Results. Nothing moved. Cost: a few cents. (The first try cut long answers short, so `max_tokens` was raised from 800 to 2000 and the pass re-run.)
+
+| AI says | Attachments |
+|---|---|
+| Belongs to a known project | 7 |
+| Company paperwork | 53 |
+| New project (address not in list) | 13 |
+| Not Alta business (personal) | 77 |
+| Unsure | 236 |
+
+**Overall, for the 881 real files: 645 (73%) now have an automatic answer.** That is 422 to a project folder, 133 company paperwork, 77 personal, and 13 flagged as new jobs. **236 (27%) stay unsure** and would go to Emi's review list.
+
+What the unsure ones are:
+- 99 supplier and delivery emails (lumber, freight, material orders) that don't say which job.
+- 49 photos with no context.
+- 13 that name a client but no address (for example "Susan" kitchen renderings).
+- 75 others.
+
+**These are the next thing to improve**, in this order:
+1. **Project directory with client names, vendors and job numbers.** Then "Susan's kitchen" or a supplier's PO maps to a job. This is the biggest win.
+2. **Learning from Emi's choices.** Once she files an unsure item, the same sender or thread goes there next time.
+3. Leftovers go to the morning summary as "3 files need a home", not silently into Drive.
+
+**New-job candidates the AI found:** 44 W 12th St (8, plus 3 from the rules), 164 E 71st St (2), 167 E 65th St (1), 1 CPW (1). 3200 Harrison St, Evanston, IL is personal. Confirm the real ones with Emi.
+
 ## Status
-- Rules v2 are installed and saved in Apps Script, and match `apps-script/Filer.gs`.
-- **Next:** an AI pass over the 386 "To review" items using Claude Haiku. It decides project, folder, or "Not Alta business". This needs `ANTHROPIC_API_KEY` in Script Properties (Jacob). Estimated cost: under $0.50.
-- Then: build the master project directory (projects, people, emails, job numbers) from the Results sheet plus the old Project Directory, and send Jacob the review sheet.
+- Rules v2 and the AI pass are installed in Apps Script and match `apps-script/`.
+- **Next:** the master project directory (projects, clients, architects, vendors, job numbers, emails). Build it from the Results sheet, the old Project Directory and Drive, then feed it to both the rules and the AI prompt and re-run.

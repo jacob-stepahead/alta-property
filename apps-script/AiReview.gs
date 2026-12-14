@@ -43,7 +43,7 @@ function aiReview() {
         '\nAttachments:\n' + e.rows.map(function (r) { return '- ' + r.att + ' (' + r.kb + ' KB)'; }).join('\n');
       return { url: 'https://api.anthropic.com/v1/messages', method: 'post', contentType: 'application/json', muteHttpExceptions: true,
         headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-        payload: JSON.stringify({ model: AI_MODEL, max_tokens: 800, system: system, messages: [{ role: 'user', content: user }] }) };
+        payload: JSON.stringify({ model: AI_MODEL, max_tokens: 2000, system: system, messages: [{ role: 'user', content: user }] }) };
     });
     UrlFetchApp.fetchAll(reqs).forEach(function (r, j) {
       const e = batch[j];

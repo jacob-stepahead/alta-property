@@ -31,6 +31,9 @@ Everything StepAhead has set up inside Alta's Google Workspace, in order, with h
 
 | 15 | Installed `Filer.gs` rules v2 and re-ran `analyze` (run 2). Small fix for "37E67" saved afterwards. | Apps Script | Claude | n/a |
 
+| 16 | Jacob added `ANTHROPIC_API_KEY` (dedicated key, $25/month cap) to Script Properties. | Apps Script settings | Jacob | Delete the property, or revoke the key in the Claude Console |
+| 17 | Added `AiReview.gs` and ran `aiReview()` twice (Claude Haiku 5.5, about 400 small requests total). Suggestions in Results columns M-P. | Apps Script | Claude | n/a |
+
 **Note on volume:** Meaghan's mailbox is large (about 197k messages), so the dry run should start with the last 60 to 90 days and attachments only.
 
 ## How the access works (plain words)
