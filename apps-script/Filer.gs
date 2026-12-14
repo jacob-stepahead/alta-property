@@ -123,7 +123,7 @@ function analyze() {
 
   // Pass 1: rules on each attachment
   const items = raw.map(function (r) {
-    const it = { inbox: r[0], msg: r[1], thread: r[2], date: r[3], from: r[4], subject: r[6], body: r[7], att: r[8], type: r[9], kb: r[10] };
+    const it = { inbox: r[0], msg: r[1], thread: r[2], date: r[3], from: r[4], to: r[5], subject: r[6], body: r[7], att: r[8], type: r[9], kb: r[10] };
     it.skip = skipReason_(it);
     const m = matchProject_(it);
     it.project = m.project; it.how = m.how; it.alts = m.alts;
@@ -144,10 +144,18 @@ function analyze() {
     if (/altaproperty\.com$/.test(s)) return;
     const b = (bySender[s] = bySender[s] || {}); (b[it.project] = b[it.project] || {})[it.msg] = 1;
   });
+  const threadMap = loadThreadMap_(ss), contactMap = loadContactMap_(ss);
   items.forEach(function (it) {
     if (it.project || it.skip || it.admin) return;
     const t = Object.keys(byThread[it.inbox + it.thread] || {});
     if (t.length === 1) { it.project = t[0]; it.how = 'same email thread'; return; }
+    // Directory: an earlier email in this thread (up to 12 months back) named the project
+    if (threadMap[it.inbox + '|' + it.thread]) { it.project = threadMap[it.inbox + '|' + it.thread]; it.how = 'thread history'; return; }
+    // Directory: the sender (or, for emails Alta sent, a recipient) works on exactly one project
+    const people = [senderOf_(it.from)].concat(/altaproperty\.com/.test(senderOf_(it.from)) ? String(it.to || '').split(',').map(senderOf_) : []);
+    const known = people.map(function (e) { return contactMap[e]; }).filter(function (x) { return x; });
+    const uniq = known.filter(function (x, i, a) { return a.indexOf(x) === i; });
+    if (uniq.length === 1) { it.project = uniq[0]; it.how = 'known contact'; return; }
     const b = bySender[senderOf_(it.from)] || {}; const ps = Object.keys(b);
     if (ps.length === 1 && Object.keys(b[ps[0]]).length >= 2) { it.project = ps[0]; it.how = 'sender history'; }
   });

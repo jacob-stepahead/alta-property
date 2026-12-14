@@ -27,6 +27,7 @@ function aiReview() {
   const system = 'You sort email attachments for Alta Property, a small luxury residential general contractor and interior design firm in New York City and the Hamptons. ' +
     'Their Google Drive has one folder per project. Decide for each attachment where it belongs. Reply with JSON only, no prose.\n' +
     'Projects (use the exact name): ' + projects.join(' | ') + '\n' +
+    'What we know about each project (from past emails):\n' + profilesText_(ss) + '\n' +
     'Project subfolders: ' + AI_FOLDERS.join(' | ') + '\n' +
     'Categories:\n- "project": belongs to one of the projects above (give project and folder).\n' +
     '- "new_project": clearly about a construction/design job at an address NOT in the list (give the address in "project").\n' +
