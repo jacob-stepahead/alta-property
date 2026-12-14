@@ -116,14 +116,17 @@ function buildProfiles() {
     const lines = by[p].filter(function (x, i, a) { return a.indexOf(x) === i; }).slice(0, 80).join('\n');
     return { url: 'https://api.anthropic.com/v1/messages', method: 'post', contentType: 'application/json', muteHttpExceptions: true,
       headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-      payload: JSON.stringify({ model: AI_MODEL, max_tokens: 800,
+      payload: JSON.stringify({ model: AI_MODEL, max_tokens: 2000,
         system: 'You read email subjects/senders/snippets about ONE construction project of Alta Property (NYC luxury residential GC). Reply with JSON only: {"client_names":[],"architect_or_designer":[],"key_vendors":[],"keywords":[],"one_line":""}. client_names = homeowners/clients (first and last names as written). keywords = distinctive words that identify this job in emails (e.g. residence nickname, building name, job numbers). Max 6 per list. Only what the text supports.',
         messages: [{ role: 'user', content: 'Project: ' + p + '\nEmails:\n' + lines }] }) };
   });
   const rows = [];
-  UrlFetchApp.fetchAll(reqs).forEach(function (r, i) {
+  reqs.forEach(function (req, i) {
+    let r;
+    for (let a = 0; a < 4; a++) { r = UrlFetchApp.fetch(req.url, req); if ([429, 500, 529].indexOf(r.getResponseCode()) === -1) break; Utilities.sleep(2000 * (a + 1)); }
+    if (r.getResponseCode() !== 200) Logger.log(names[i] + ': API ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200));
     let j = {};
-    try { const t = JSON.parse(r.getContentText()).content[0].text; j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch (e) {}
+    try { const t = JSON.parse(r.getContentText()).content.map(function (c) { return c.text || ''; }).join(''); j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch (e) { Logger.log(names[i] + ': could not read reply: ' + r.getContentText().slice(0, 400)); }
     rows.push([names[i], (j.client_names || []).join(', '), (j.architect_or_designer || []).join(', '), (j.key_vendors || []).join(', '), (j.keywords || []).join(', '), j.one_line || '', by[names[i]].length]);
   });
   let sh = ss.getSheetByName('Profiles'); if (sh) sh.clear(); else sh = ss.insertSheet('Profiles');
