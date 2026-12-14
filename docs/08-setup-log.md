@@ -29,6 +29,8 @@ Everything StepAhead has set up inside Alta's Google Workspace, in order, with h
 
 | 14 | Added `Filer.gs` (dry run). Ran `collectAttachments` (6,261 attachments, 90 days, both inboxes) and `analyze`. Results sheet in admin@'s My Drive. Nothing moved. See `09-filer-dry-run.md`. | Apps Script | Claude | Delete the sheet |
 
+| 15 | Installed `Filer.gs` rules v2 and re-ran `analyze` (run 2). Small fix for "37E67" saved afterwards. | Apps Script | Claude | n/a |
+
 **Note on volume:** Meaghan's mailbox is large (about 197k messages), so the dry run should start with the last 60 to 90 days and attachments only.
 
 ## How the access works (plain words)

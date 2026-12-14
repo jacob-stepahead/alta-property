@@ -38,7 +38,7 @@ const AUTOMATED_SENDER_RE = /(noreply|no-reply|donotreply|do-not-reply|notificat
 function norm(s) {
   return (' ' + String(s || '').toLowerCase() + ' ')
     .replace(/(\d+)\s*(st|nd|rd|th)\b/g, '$1')
-    .replace(/\b(\d+)(e|w|s|n)\b/g, '$1 $2')
+    .replace(/\b(\d+)(e|w|s|n)(\d*)\b/g, '$1 $2 $3')
     .replace(/\bcentral park west\b/g, 'cpw')
     .replace(/\beast\b/g, 'e').replace(/\bwest\b/g, 'w').replace(/\bsouth\b/g, 's').replace(/\bnorth\b/g, 'n')
     .replace(/\bstreet\b/g, 'st').replace(/\bavenue\b/g, 'ave').replace(/\bdrive\b/g, 'dr').replace(/\blane\b/g, 'ln')
@@ -274,7 +274,7 @@ function newAddress_(text) {
   const m = t.match(/\b(\d{1,4})\s*(e|w|east|west)\.?\s*(\d{1,3})(st|nd|rd|th)?\b/i) ||
             t.match(/\b(\d{1,5})\s+([A-Z][a-z]+)\s+(St|Street|Ave|Avenue|Dr|Drive|Rd|Road|Ln|Lane|Close|Pl|Place|Blvd)\b/);
   if (!m) return '';
-  const a = norm(m[0]).trim();
+  const a = norm(m[0]).trim().replace(/\s+/g, ' ');
   const known = PROJECTS.some(function (p) { return p.aliases.concat(p.weak || []).some(function (x) { return (' ' + a + ' ').indexOf(' ' + x + ' ') !== -1 || (' ' + x + ' ').indexOf(' ' + a + ' ') !== -1; }); });
   if (known || /^151 e 85/.test(a)) return '';   // 151 E 85th = Alta's office address
   return m[0].trim();
