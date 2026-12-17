@@ -19,14 +19,25 @@ const PROJECTS = [
   { name: '37 E 67th - Basement & 1A', short: '37 E 67th Basement & 1A', status: 'Active', aliases: ['37 e 67', 'p2025 128', 'm01281081'], weak: ['35 e 67'], strip: '3[57]\\s*(e\\.?|east)?\\s*67(th)?(\\s*(street|st\\.?))?' },
   { name: '37 E 67th St - 5AB/6AB', short: '37 E 67th 5AB/6AB', status: 'Completed', aliases: ['5ab', '6ab', '5ab 6ab'], strip: '37\\s*(e\\.?|east)?\\s*67(th)?(\\s*(street|st\\.?))?' },
   { name: '333 CPW', short: '333 CPW', status: 'Completed', aliases: ['333 cpw'], strip: '333\\s*(cpw|central park west)' },
-  { name: '25 CPW', short: '25 CPW', status: 'Completed', aliases: ['25 cpw', 'sc24 0200'], strip: '25\\s*(cpw|central park west)' },
+  // Emi (Dec 17): 25 CPW is two jobs. The existing "25 CPW" folder is apt 20H; 20G was a small job with no folder.
+  { name: '25 CPW', aka: ['25 CPW - 20H'], short: '25 CPW 20H', status: 'Completed', aliases: ['25 cpw', 'sc24 0200'], strip: '25\\s*(cpw|central park west)' },
+  { name: '25 CPW - 20G', short: '25 CPW 20G', status: 'Completed', folder: '25 CPW', aliases: ['20g'], strip: '25\\s*(cpw|central park west)(\\s*(apt\\.?\\s*)?20g)?' },
   { name: '258 Riverside Drive', short: '258 Riverside', status: 'Completed', aliases: ['258 riverside'], strip: '258\\s*riverside(\\s*(drive|dr\\.?))?' },
   { name: '515 Park Ave', short: '515 Park Ave', status: 'Completed', aliases: ['515 park'], strip: '515\\s*park(\\s*(avenue|ave\\.?))?' },
   { name: '180 E 75th St', short: '180 E 75th', status: 'Completed', aliases: ['180 e 75'], strip: '180\\s*(e\\.?|east)?\\s*75(th)?(\\s*(street|st\\.?))?' },
   { name: '59 E 64th St', short: '59 E 64th', status: 'Completed', aliases: ['59 e 64'], strip: '59\\s*(e\\.?|east)?\\s*64(th)?(\\s*(street|st\\.?))?' },
   { name: '48 1/2 East 7th St', short: '48.5 E 7th', status: 'Completed', aliases: ['48 1 2 e 7', '48 5 e 7', '48 e 7'], strip: '48(\\.5|\\s*1/2)?\\s*(e\\.?|east)?\\s*7(th)?(\\s*(street|st\\.?))?' },
   { name: '72 Georgica Close', short: '72 Georgica', status: 'Completed', aliases: ['72 georgica', 'georgica close'], weak: ['georgica'], strip: '(72\\s*)?georgica(\\s*(close|road|rd))?' },
-  { name: '80 Wyandanch Ln', short: '80 Wyandanch Ln', status: 'No Drive folder', aliases: ['80 wyandanch', 'wyandanch'], strip: '(80\\s*)?wyandanch(\\s*(lane|ln))?' },
+  // Added Dec 17 from Emi's project list
+  { name: '44 W 12th St', short: '44 W 12th St', status: 'No Drive folder', aliases: ['44 w 12'], strip: '44\\s*(w\\.?|west)?\\s*12(th)?(\\s*(street|st\\.?))?' },
+  { name: '24 E 81st St', short: '24 E 81st St', status: 'Completed', noFolder: true, aliases: ['24 e 81'], strip: '24\\s*(e\\.?|east)?\\s*81(st)?(\\s*(street|st\\.?))?' },
+  // Not Alta jobs (Emi, Dec 17): recognized so their emails are skipped instead of sent to review
+  { name: '80 Wyandanch Ln', status: 'Not a job', aliases: ['80 wyandanch', 'wyandanch'] },
+  { name: '164 E 71st St', status: 'Not a job', aliases: ['164 e 71'] },
+  { name: '167 E 65th St', status: 'Not a job', aliases: ['167 e 65'] },
+  { name: '1016 Madison Ave', status: 'Not a job', aliases: ['1016 madison'] },
+  { name: '1 CPW', status: 'Not a job', aliases: ['1 cpw'] },
+  { name: '3200 Harrison St', status: 'Not a job', aliases: ['3200 harrison'] },
 ];
 
 // Company paperwork (insurance, licenses, COIs) goes to Resources, not a project, unless the FILE NAME names a project.
@@ -41,6 +52,7 @@ function norm(s) {
   return (' ' + String(s || '').toLowerCase() + ' ')
     .replace(/(\d+)\s*(st|nd|rd|th)\b/g, '$1')
     .replace(/\b(\d+)(e|w|s|n)(\d*)\b/g, '$1 $2 $3')
+    .replace(/\b(e|w)(\d+)\b/g, '$1 $2')
     .replace(/\bcentral park west\b/g, 'cpw')
     .replace(/\beast\b/g, 'e').replace(/\bwest\b/g, 'w').replace(/\bsouth\b/g, 's').replace(/\bnorth\b/g, 'n')
     .replace(/\bstreet\b/g, 'st').replace(/\bavenue\b/g, 'ave').replace(/\bdrive\b/g, 'dr').replace(/\blane\b/g, 'ln')
@@ -137,6 +149,8 @@ function analyze() {
     // Billing with no project: not this tool's job.
     if (!it.skip && !it.admin && !it.project && BILLING_RE.test(fileText)) it.skip = 'billing, no project';
     it.newAddr = newAddress_(it.subject + ' ' + it.att);
+    const pj = PROJECTS.filter(function (x) { return x.name === it.project; })[0];
+    if (pj && pj.status === 'Not a job') { it.skip = 'not an Alta job (' + pj.name + ')'; it.project = ''; }
     applyExactCorrection_(it, L);                  // a reviewer's answer for this exact file always wins
     return it;
   });
@@ -186,10 +200,10 @@ function analyze() {
     if (!it.skip && it.admin) { folderPath = ADMIN_FOLDER; proposed = d + ' - ' + describe_(it.att, null) + ' - Alta Property'; }
     if (!it.skip && p) {
       const folder = it.folderOverride || folderFor_(it);
-      const base = (p.status === 'Completed' ? '02 - Completed Projects / ' : '01 - Active Projects / ') + p.name;
+      const base = (p.status === 'Completed' ? '02 - Completed Projects / ' : '01 - Active Projects / ') + (p.folder || p.name);
       const real = folder.replace(/ \(.*\)$/, '');
       folderPath = folder ? base + ' / ' + folder + (folders['Alta Property / ' + base + ' / ' + real] ? '' : ' [new folder]') : base + ' (folder?)';
-      proposed = d + ' - ' + describe_(it.att, p) + ' - ' + p.short;
+      proposed = d + ' - ' + describe_(it.att, p) + ' - ' + (p.short || p.name);
     }
     return [status, it.inbox, Utilities.formatDate(new Date(it.date), 'America/New_York', 'yyyy-MM-dd'), it.from, it.subject, it.att, it.kb,
       it.project || '', it.how || '', folderPath, proposed, it.msg];
@@ -247,6 +261,9 @@ function matchProject_(it) {
     if (!has(all, '67')) delete score['37 E 67th St - 5AB/6AB'];
   }
   if (score['37 E 67th St - 5AB/6AB'] && score['37 E 67th - Basement & 1A']) delete score['37 E 67th - Basement & 1A'];
+  // 25 CPW: "20G" means the 20G job, but only if 25 CPW / Central Park West is also mentioned
+  if (score['25 CPW - 20G'] && !score['25 CPW']) delete score['25 CPW - 20G'];
+  if (score['25 CPW - 20G'] && score['25 CPW']) delete score['25 CPW'];
   const ranked = Object.keys(score).sort(function (a, b) { return score[b] - score[a]; });
   if (!ranked.length) return {};
   if (ranked.length > 1 && score[ranked[0]] === score[ranked[1]]) return { alts: ranked.join(', ') };

@@ -23,7 +23,7 @@ function aiReview() {
     emails[id].rows.push({ row: i + 1, att: data[i][5], kb: data[i][6] });
   }
   Logger.log('Emails to review: ' + order.length);
-  const projects = PROJECTS.map(function (p) { return p.name; });
+  const projects = PROJECTS.filter(function (p) { return p.status !== 'Not a job'; }).map(function (p) { return p.name; });
   const system = 'You sort email attachments for Alta Property, a small luxury residential general contractor and interior design firm in New York City and the Hamptons. ' +
     'Their Google Drive has one folder per project. Decide for each attachment where it belongs. Reply with JSON only, no prose.\n' +
     'Projects (use the exact name): ' + projects.join(' | ') + '\n' +

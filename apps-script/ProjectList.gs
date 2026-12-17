@@ -47,30 +47,46 @@ function buildProjectChecklist() {
   Logger.log('Created: ' + ss.getUrl());
 }
 
-// Called at the start of analyze(): merges Emi's confirmed answers into PROJECTS.
+// Called at the start of analyze(): merges Emi's answers into PROJECTS.
+// Rules (after Emi filled it in, Dec 17):
+//  - Rows match a project by name, or by an alias name ("aka"), e.g. "25 CPW - 20H" is the existing "25 CPW".
+//  - "Not a job": if the job has a Drive folder (e.g. 180 E 75th, kept for its drawings) it keeps filing there;
+//    otherwise its emails are skipped. A new "Active"/"Completed" row becomes a project.
+//  - Identifying words used: column D (addresses/job numbers), client full names (E) and short names in column I.
+//    Free-text notes in column I (sentences) are ignored, never treated as names. Alta staff names are never used.
+const STAFF_RE = /\b(meaghan|egan|emi|girardi|mobolaji|aturu|alta property)\b/;
+const NOTE_WORDS_RE = /\b(didn t|did not|we|this|that|there|have|has|but|not|job|jobs|folder|drive|note|small|future|year|until|maybe|may|should|kept|keep|end up|projects)\b/;
 function applyProjectList_() {
   const id = PropertiesService.getScriptProperties().getProperty('PROJECT_LIST_ID'); if (!id) return 0;
   const rows = SpreadsheetApp.openById(id).getSheetByName('Projects').getDataRange().getValues().slice(1);
-  let changed = 0;
-  // Words listed for more than one job (e.g. "North Haven") can't identify a job, so they're never used.
+  const items = function (r) {
+    const out = [];
+    String(r[3]).split(',').forEach(function (w) { out.push(w); });
+    String(r[4]).split(',').forEach(function (w) { if (w.trim().split(/\s+/).length >= 2) out.push(w); });   // full client names only
+    String(r[8]).split(',').forEach(function (w) { const n = norm(w).trim(); if (n && n.split(' ').length <= 4 && !NOTE_WORDS_RE.test(n)) out.push(w); });
+    return out.map(function (w) { return norm(w).trim(); }).filter(String);
+  };
+  // Words listed for more than one job (e.g. a client with two jobs) can't identify a job, so they're never used.
   const seen = {};
-  rows.forEach(function (r) { [r[3], r[8]].join(',').split(',').map(function (w) { return norm(w).trim(); }).filter(String)
-    .filter(function (w, i, a) { return a.indexOf(w) === i; }).forEach(function (w) { seen[w] = (seen[w] || 0) + 1; }); });
+  rows.forEach(function (r) { items(r).filter(function (w, i, a) { return a.indexOf(w) === i; }).forEach(function (w) { seen[w] = (seen[w] || 0) + 1; }); });
+  let changed = 0;
   rows.forEach(function (r) {
-    const name = String(r[0]).trim(), status = String(r[1]).trim(), ok = String(r[7]).trim().toLowerCase(), extra = String(r[8]).trim();
+    const name = String(r[0]).trim(), status = String(r[1]).trim(), hasFolder = /^0[12] - /.test(String(r[2]).trim());
     if (!name) return;
-    let p = PROJECTS.filter(function (x) { return x.name === name; })[0];
-    if (status === 'Not a job') { if (p) { p.aliases = []; p.weak = []; changed++; } return; }
+    let p = PROJECTS.filter(function (x) { return x.name === name || (x.aka || []).indexOf(name) !== -1; })[0];
+    if (status === 'Not a job') {
+      if (p && !hasFolder && p.status !== 'Not a job') { p.status = 'Not a job'; changed++; }
+      if (!p) { PROJECTS.push({ name: name, status: 'Not a job', aliases: [norm(name).trim()] }); changed++; }
+      if (!hasFolder) return;
+    }
     if (!p) {
       if (status !== 'Active' && status !== 'Completed') return;           // unconfirmed "possible new job"
       p = { name: name, short: name, status: status === 'Active' ? 'No Drive folder' : 'Completed', aliases: [norm(name).trim()], weak: [] };
       PROJECTS.push(p); changed++;
     }
-    const words = [];
-    if (ok === 'yes') String(r[3]).split(',').forEach(function (w) { words.push(w); });
-    extra.split(',').forEach(function (w) { words.push(w); });
-    words.map(function (w) { return norm(w).trim(); }).filter(function (w) { return w.length >= 4 && p.aliases.indexOf(w) === -1 && !otherProjectWord_(w, p.name) && seen[w] < 2 && !PLACE_WORDS_RE.test(w); })
-      .forEach(function (w) { p.aliases.push(w); changed++; });
+    items(r).filter(function (w) {
+      return w.length >= 4 && !/^(apt|unit|suite|floor|fl)\s*\w+$/.test(w) && p.aliases.indexOf(w) === -1 && !otherProjectWord_(w, p.name) && seen[w] < 2 && !PLACE_WORDS_RE.test(w) && !STAFF_RE.test(w);
+    }).forEach(function (w) { p.aliases.push(w); changed++; });
   });
   return changed;
 }

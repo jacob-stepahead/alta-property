@@ -16,7 +16,7 @@ function setupCorrectionColumns() {
   const ss = dryRunSpreadsheet_(); const sh = ss.getSheetByName('Results'); const n = sh.getLastRow() - 1;
   sh.getRange(1, 17, 1, 2).setValues([['Correct project (fill only if wrong)', 'Correct folder (optional)']]).setFontWeight('bold').setBackground('#fff2cc');
   if (n < 1) return;
-  const projects = PROJECTS.map(function (p) { return p.name; }).concat(CORRECTION_EXTRA);
+  const projects = PROJECTS.filter(function (p) { return p.status !== 'Not a job'; }).map(function (p) { return p.name; }).concat(CORRECTION_EXTRA);
   sh.getRange(2, 17, n, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(projects, true).setAllowInvalid(true).build());
   sh.getRange(2, 18, n, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(AI_FOLDERS, true).setAllowInvalid(true).build());
 }

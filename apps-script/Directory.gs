@@ -23,7 +23,9 @@ const PROJECT_SEARCH = {
   '59 E 64th St': '"59 East 64th" OR "59 E 64th"',
   '48 1/2 East 7th St': '"48 1/2 East 7th" OR "48.5 E 7th" OR "48 1/2 E 7th"',
   '72 Georgica Close': '"72 Georgica" OR "Georgica Close" OR Wisch',
-  '80 Wyandanch Ln': 'Wyandanch',
+  '25 CPW - 20G': '("25 CPW" OR "25 Central Park West") 20G',
+  '44 W 12th St': '"44 West 12th" OR "44 W 12th" OR "44 W12" OR "44 W. 12th"',
+  '24 E 81st St': '"24 East 81st" OR "24 E 81st"',
 };
 
 function buildDirectory() {

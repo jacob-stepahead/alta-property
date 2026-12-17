@@ -5,7 +5,8 @@
 // No key file exists anywhere. To revoke everything: delete the delegation entry in the Admin console.
 
 const SA_EMAIL = 'alta-reader@stepahead-alta-build.iam.gserviceaccount.com';
-const USERS = ['meaghan@altaproperty.com', 'emi@altaproperty.com'];
+// ap@ added Dec 17: Emi confirmed supplier invoices go to meaghan@ and ap@.
+const USERS = ['meaghan@altaproperty.com', 'emi@altaproperty.com', 'ap@altaproperty.com'];
 const SCOPES = {
   gmail: 'https://www.googleapis.com/auth/gmail.readonly',
   calendar: 'https://www.googleapis.com/auth/calendar.readonly',
