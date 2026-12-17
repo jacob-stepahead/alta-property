@@ -118,6 +118,25 @@ Run 3 showed 73% and an intermediate run showed 90%, but both counted wrong matc
 2. **Ask Alta for job numbers and POs.** If their supplier accounts use a job name or PO per project, the delivery notices become matchable.
 3. **The 44 W 12th question.** Once confirmed as a project, about 11 more files match.
 
+## Test results Dec 17 (Emi's answers loaded, 3 inboxes)
+What changed:
+- Emi's project list was loaded: 44 W 12th St and 24 E 81st St were added, 25 CPW was split into 20H and 20G, 6 addresses are marked not a job, client and contact names were added, and her notes were ignored.
+- The ap@ inbox was added (read-only).
+- The directory was rebuilt (about 1,420 threads, 326 contacts).
+
+Last 90 days, meaghan@ + emi@ + ap@: 6,040 attachments, of which **888 are real files that need a decision**.
+
+| | Files |
+|---|---|
+| Rules: project folder | 434 (44 W 12th now gets 43) |
+| Rules: company paperwork | 82 |
+| Rules: not an Alta job (Emi's list) | 53 |
+| AI: personal / paperwork / project | 74 / 45 / 3 |
+| **Automatic answer** | **691 (78%)** |
+| Unsure, goes to the review list | 197 (22%) |
+
+The rate is slightly lower than the 80% on Dec 14 because ap@ adds supplier invoices whose job address sits inside the PDF. **About 64 of the 197 unsure files are supplier invoices or delivery PDFs.** Reading inside the PDF (Emi's answer to question 4) is the next improvement.
+
 ## Status
 - Rules v2 and the AI pass are installed in Apps Script and match `apps-script/`.
 - Directory, profiles, rules v3 and the strict AI prompt are installed. Next: the calendar reader (suggest mode) and the morning summary.

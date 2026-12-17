@@ -39,6 +39,8 @@ Everything StepAhead has set up inside Alta's Google Workspace, in order, with h
 
 | 20 | Added `Learning.gs` (named `LearningLearning.gs` in Apps Script) and `ProjectList.gs`. Ran `buildProjectChecklist()`, which created "Alta Property - Project list (please check)" in admin@'s My Drive (not shared). Ran `selfTestLearning()` twice (test corrections added, then removed). Re-ran `aiReview`. | Apps Script | Claude | Delete the sheet; delete the files |
 
+| 21 | Dec 17: loaded Emi's project list answers (code), added ap@ to the read-only inboxes, rebuilt the directory and profiles, re-collected 90 days and re-ran analyze and aiReview. | Apps Script | Claude | n/a |
+
 **Note on volume:** Meaghan's mailbox is large (about 197k messages), so the dry run should start with the last 60 to 90 days and attachments only.
 
 ## How the access works (plain words)
