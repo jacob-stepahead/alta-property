@@ -88,6 +88,11 @@ function applyProjectList_() {
       return w.length >= 4 && !/^(apt|unit|suite|floor|fl)\s*\w+$/.test(w) && p.aliases.indexOf(w) === -1 && !otherProjectWord_(w, p.name) && seen[w] < 2 && !PLACE_WORDS_RE.test(w) && !STAFF_RE.test(w);
     }).forEach(function (w) { p.aliases.push(w); changed++; });
   });
+  // Decisions from the Dec 18 call win over the sheet.
+  Object.keys(FINAL_STATUS).forEach(function (n) {
+    const p = PROJECTS.filter(function (x) { return x.name === n; })[0];
+    if (p && p.status !== FINAL_STATUS[n]) { p.status = FINAL_STATUS[n]; changed++; }
+  });
   return changed;
 }
 

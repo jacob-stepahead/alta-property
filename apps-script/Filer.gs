@@ -21,7 +21,8 @@ const PROJECTS = [
   { name: '333 CPW', short: '333 CPW', status: 'Completed', aliases: ['333 cpw'], strip: '333\\s*(cpw|central park west)' },
   // Emi (Dec 17): 25 CPW is two jobs. The existing "25 CPW" folder is apt 20H; 20G was a small job with no folder.
   { name: '25 CPW', aka: ['25 CPW - 20H'], short: '25 CPW 20H', status: 'Completed', aliases: ['25 cpw', 'sc24 0200'], strip: '25\\s*(cpw|central park west)' },
-  { name: '25 CPW - 20G', short: '25 CPW 20G', status: 'Completed', folder: '25 CPW', aliases: ['20g'], strip: '25\\s*(cpw|central park west)(\\s*(apt\\.?\\s*)?20g)?' },
+  // Emi (Dec 18 call): 20G gets its own folder, separate from 20H. Small job, little new mail expected.
+  { name: '25 CPW - 20G', short: '25 CPW 20G', status: 'Completed', aliases: ['20g'], strip: '25\\s*(cpw|central park west)(\\s*(apt\\.?\\s*)?20g)?' },
   { name: '258 Riverside Drive', short: '258 Riverside', status: 'Completed', aliases: ['258 riverside'], strip: '258\\s*riverside(\\s*(drive|dr\\.?))?' },
   { name: '515 Park Ave', short: '515 Park Ave', status: 'Completed', aliases: ['515 park'], strip: '515\\s*park(\\s*(avenue|ave\\.?))?' },
   { name: '180 E 75th St', short: '180 E 75th', status: 'Completed', aliases: ['180 e 75'], strip: '180\\s*(e\\.?|east)?\\s*75(th)?(\\s*(street|st\\.?))?' },
@@ -29,8 +30,9 @@ const PROJECTS = [
   { name: '48 1/2 East 7th St', short: '48.5 E 7th', status: 'Completed', aliases: ['48 1 2 e 7', '48 5 e 7', '48 e 7'], strip: '48(\\.5|\\s*1/2)?\\s*(e\\.?|east)?\\s*7(th)?(\\s*(street|st\\.?))?' },
   { name: '72 Georgica Close', short: '72 Georgica', status: 'Completed', aliases: ['72 georgica', 'georgica close'], weak: ['georgica'], strip: '(72\\s*)?georgica(\\s*(close|road|rd))?' },
   // Added Dec 17 from Emi's project list
-  { name: '44 W 12th St', short: '44 W 12th St', status: 'No Drive folder', aliases: ['44 w 12'], strip: '44\\s*(w\\.?|west)?\\s*12(th)?(\\s*(street|st\\.?))?' },
-  { name: '24 E 81st St', short: '24 E 81st St', status: 'Completed', noFolder: true, aliases: ['24 e 81'], strip: '24\\s*(e\\.?|east)?\\s*81(st)?(\\s*(street|st\\.?))?' },
+  { name: '44 W 12th St', short: '44 W 12th St', status: 'Active', aliases: ['44 w 12'], strip: '44\\s*(w\\.?|west)?\\s*12(th)?(\\s*(street|st\\.?))?' },
+  // Emi (Dec 18 call): 24 E 81st is not a project.
+  { name: '24 E 81st St', short: '24 E 81st St', status: 'Not a job', aliases: ['24 e 81'], strip: '24\\s*(e\\.?|east)?\\s*81(st)?(\\s*(street|st\\.?))?' },
   // Not Alta jobs (Emi, Dec 17): recognized so their emails are skipped instead of sent to review
   { name: '80 Wyandanch Ln', status: 'Not a job', aliases: ['80 wyandanch', 'wyandanch'] },
   { name: '164 E 71st St', status: 'Not a job', aliases: ['164 e 71'] },
@@ -45,6 +47,14 @@ const ADMIN_RE = /\b(coi|cois|certificate of insurance|insurance|policy|binder|l
 // Delivery/shipping notifications: Gmail threads these by subject across different jobs, so never trust thread or contact history for them.
 const DELIVERY_RE = /\b(delivery|delivered|out for delivery|shipment|shipping|tracking|order|orders|pickup)\b/i;
 const ADMIN_FOLDER = '03 - Alta Property Resources / Licensing & Compliance';
+// Emi (Dec 18 call): insurance gets one subfolder called "Insurance". Licenses, W-9s and the rest stay in Licensing & Compliance.
+const INSURANCE_FOLDER = ADMIN_FOLDER + ' / Insurance';
+const INSURANCE_RE = /\b(coi|cois|certificate of insurance|insurance|policy|binder|liability|workers comp|wc|nysif|disability|dbl|pfl|db120|broker|cg ?20\d\d|endorsement|hold harmless|cgl|umbrella|premium|underwriting|loss control|nyll|excess|carrier|premium audit)\b/;
+// Emi (Dec 18 call): invoices go to an Invoices subfolder inside each project.
+const INVOICE_FOLDER = '09 - INVOICES';
+const INVOICE_RE = /\b(invoice|invoices|inv\d*|statement|statements|receipt|receipts|payment|proforma|bill)\b/;
+// Statuses decided on the Dec 18 call. These win over the project list sheet.
+const FINAL_STATUS = { '24 E 81st St': 'Not a job', '44 W 12th St': 'Active' };
 const BILLING_RE = /\b(invoice|inv\d*|statement|statements|receipt|payment|proforma|order ?ack|ordack|acknowledgement|wire|bill|balance)\b/;
 const AUTOMATED_SENDER_RE = /(noreply|no-reply|donotreply|do-not-reply|notification|notifications|invoice\+statements|billing|payments|informeddelivery|reply@timetopet|docusign|quickbooks|stripe|intuit|order\.homedepot|fedex|ups\.com|usps)/;
 
@@ -146,8 +156,8 @@ function analyze() {
     const fileText = norm(it.att) + ' ' + norm(it.subject);
     // Company paperwork: unless the file name itself names the project, send it to Resources.
     if (!it.skip && ADMIN_RE.test(fileText) && !/license agreement/.test(fileText) && it.how !== 'file name') { it.admin = true; it.project = ''; it.how = ''; }
-    // Billing with no project: not this tool's job.
-    if (!it.skip && !it.admin && !it.project && BILLING_RE.test(fileText)) it.skip = 'billing, no project';
+    // Billing with no project: goes to review (Emi, Dec 18: she knows which job a PO-only invoice belongs to, and the system learns from her answer).
+    if (!it.skip && !it.admin && !it.project && BILLING_RE.test(fileText)) it.billing = true;
     it.newAddr = newAddress_(it.subject + ' ' + it.att);
     const pj = PROJECTS.filter(function (x) { return x.name === it.project; })[0];
     if (pj && pj.status === 'Not a job') { it.skip = 'not an Alta job (' + pj.name + ')'; it.project = ''; }
@@ -197,7 +207,7 @@ function analyze() {
     if (/^To review \(new address/.test(status)) newAddrs[it.newAddr] = (newAddrs[it.newAddr] || 0) + 1;
     let folderPath = '', proposed = '';
     const d = Utilities.formatDate(new Date(it.date), 'America/New_York', 'MM-dd-yyyy');
-    if (!it.skip && it.admin) { folderPath = ADMIN_FOLDER; proposed = d + ' - ' + describe_(it.att, null) + ' - Alta Property'; }
+    if (!it.skip && it.admin) { folderPath = INSURANCE_RE.test(norm(it.att) + ' ' + norm(it.subject)) ? INSURANCE_FOLDER : ADMIN_FOLDER; proposed = d + ' - ' + describe_(it.att, null) + ' - Alta Property'; }
     if (!it.skip && p) {
       const folder = it.folderOverride || folderFor_(it);
       const base = (p.status === 'Completed' ? '02 - Completed Projects / ' : '01 - Active Projects / ') + (p.folder || p.name);
@@ -275,7 +285,8 @@ function folderFor_(it) {
   const t = String(it.type).toLowerCase(), f = String(it.att).toLowerCase();
   const byText = function (n) {
     if (/\b(rendering|renderings|render)\b/.test(n)) return '06 - RENDERINGS';
-    if (/\b(contract|agreement|proposal|invoice|inv\d*|statement|coi|insurance|w ?9|permit application|articles|llc|change order|estimate|quote|aia|license agreement)\b/.test(n)) return '08 - DOCUMENTS';
+    if (INVOICE_RE.test(n)) return INVOICE_FOLDER;
+    if (/\b(contract|agreement|proposal|coi|insurance|w ?9|permit application|articles|llc|change order|estimate|quote|aia|license agreement)\b/.test(n)) return '08 - DOCUMENTS';
     if (/\b(schedule|specification|specifications|selection|worksheet|appliance|appliances|spec|specs|finish|finishes|hardware|load calculation)\b/.test(n)) return '02 - SCHEDULES';
     if (/\b(plan|plans|elevation|elevations|section|sections|drawing|drawings|dwg|dwgs|set|survey|rcp|layout|detail|details|a ?\d{3}|s ?\d{3}|m ?\d{3}|e ?\d{3}|sk ?\d+|permit|dob|paa|structural|mep|shop|mark ?up|markup|stamped)\b/.test(n)) return '01 - DRAWINGS';
     return '';
