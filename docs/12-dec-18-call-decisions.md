@@ -13,8 +13,8 @@ Jacob ran the call (10am Fri Dec 18). Answers to the 11 questions, and what chan
 | 7 | OK to read ap@ | Yes. | No change (already in `USERS`). |
 | 8 | Anything off limits | Nothing. | No change. Our own rule stays: never move files out of the externally shared folders (05 INSPO / 07 DESIGN DETAILS). |
 | 9 | Review folder or Gmail label | A review folder in Drive. Emi will check it. Jacob offered an email alert when the folder piles up; she agreed. | To build: review folder, and an email to Emi when it holds more than a set number of files. |
-| 10 | Go-live date | Not confirmed on the call. | Open: Jacob to confirm the date with Emi. |
-| 11 | ChatGPT setup | We have the login. | To do: set up and connect. Each person still signs in once to connect their own Gmail, Calendar and Drive. |
+| 10 | Go-live date | Early next week. Emi is fine with it; someone just needs to approve access. | Building now (`Live.gs`, see `13-live-filer.md`). |
+| 11 | ChatGPT setup | We have the organization (admin) login, not the personal accounts. | We set up and check the organization account. Each person connects their own Gmail, Calendar and Drive; we tell them how. |
 | - | Renderings | Discuss the first week of January. | Parked until January. |
 
 ## Still to build for go-live

@@ -1,10 +1,10 @@
-// StepAhead: AI pass over the filer's "To review" items. DRY RUN ONLY: writes suggestions into the
-// Results sheet (columns M-P). Moves nothing. Uses Claude Haiku via the key in Script Properties
+// StepAhead: AI pass over the filer's "To review" items. Writes suggestions into the Results sheet (columns M-P).
+// Moves nothing itself; Live.gs reads these columns when it files. Uses Claude Haiku via the key in Script Properties
 // (ANTHROPIC_API_KEY). Sends only: subject, sender, first 1,500 characters of the email, file names.
 
 const AI_MODEL = 'claude-haiku-5-5';
 const AI_FOLDERS = ['01 - DRAWINGS', '02 - SCHEDULES', '03 - PROGRESS PHOTOS', '04 - FINAL PHOTOS', '05 - INSPO PHOTOS',
-  '06 - RENDERINGS', '07 - DESIGN DETAILS', '08 - DOCUMENTS'];
+  '06 - RENDERINGS', '07 - DESIGN DETAILS', '08 - DOCUMENTS', '09 - INVOICES'];
 
 function aiReview() {
   const key = PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY');
@@ -14,10 +14,18 @@ function aiReview() {
   const raw = ss.getSheetByName('Raw').getDataRange().getValues(); raw.shift();
   const bodyOf = {}; raw.forEach(function (r) { if (!bodyOf[r[1]]) bodyOf[r[1]] = r[7]; });
 
+  // Answers already given are reused, so each email is sent to the AI only once (matters once this runs every hour).
+  let cache = ss.getSheetByName('AiCache');
+  if (!cache) { cache = ss.insertSheet('AiCache'); cache.appendRow(['Key (inbox|message|file)', 'AI says', 'AI project', 'AI folder', 'AI reason']); cache.setFrozenRows(1); }
+  const cached = {}; cache.getDataRange().getValues().slice(1).forEach(function (c) { cached[c[0]] = c.slice(1, 5); });
+  const keyOf = {};
+  const out = {};
   // Group "To review" rows by email so one request covers all of an email's attachments.
   const emails = {}, order = [];
   for (let i = 1; i < data.length; i++) {
     if (!/^To review/.test(data[i][0])) continue;
+    const k = data[i][1] + '|' + data[i][11] + '|' + data[i][5]; keyOf[i + 1] = k;
+    if (cached[k] && cached[k][0] !== 'error') { out[i + 1] = cached[k]; continue; }
     const id = data[i][11];
     if (!emails[id]) { emails[id] = { id: id, from: data[i][3], subject: data[i][4], rows: [] }; order.push(id); }
     emails[id].rows.push({ row: i + 1, att: data[i][5], kb: data[i][6] });
@@ -39,7 +47,6 @@ function aiReview() {
     'Insurance, COIs, loss runs, policies, licenses and entity records are always "company_paperwork".\n' +
     'Format: {"items":[{"file":"<exact file name>","category":"...","project":"...","folder":"...","reason":"<max 12 words>"}]}';
 
-  const out = {};
   for (let i = 0; i < order.length; i += 10) {
     const batch = order.slice(i, i + 10).map(function (id) { return emails[id]; });
     const reqs = batch.map(function (e) {
@@ -65,6 +72,9 @@ function aiReview() {
       });
     });
   }
+  const fresh = [];
+  order.forEach(function (id) { emails[id].rows.forEach(function (x) { if (out[x.row] && out[x.row][0] !== 'error') fresh.push([keyOf[x.row]].concat(out[x.row])); }); });
+  if (fresh.length) cache.getRange(cache.getLastRow() + 1, 1, fresh.length, 5).setValues(fresh);
   // Write suggestions next to each row
   res.getRange(1, 13, 1, 4).setValues([['AI says', 'AI project', 'AI folder', 'AI reason']]).setFontWeight('bold');
   const col = []; const counts = {};

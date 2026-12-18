@@ -62,6 +62,7 @@ The admin password was sent by plain email, and it is shared by Workspace and Ch
 | `docs/10-learning-and-project-list.md` | How the filer learns from Emi's corrections, and the project list and questions for Emi to confirm |
 | `docs/11-walkthrough-agenda.md` | Agenda and decisions for the Dec 17 walkthrough with Emi and Meaghan |
 | `docs/12-dec-18-call-decisions.md` | Emi's answers from the Dec 18 call, the code changes they caused, and what is left for go-live |
+| `docs/13-live-filer.md` | The live filer: what it does each hour, safety rules, test and go-live switches, new access needed |
 | `apps-script/` | Exact code installed in the admin account's Apps Script project |
 | `docs/07-drive-findings.md` | Dec 13 read-only audit from the admin account: real Drive layout, duplicates, existing directory, and Alta's own ChatGPT setup (Dec 7) |
 | `sources/meeting-transcript.md` | Oct 21 intro call, cleaned up with speaker names |
